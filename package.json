@@ -1,0 +1,27 @@
+{
+  "name": "futgrid-app",
+  "version": "0.1.0",
+  "private": true,
+  "main": "expo-router/entry",
+  "scripts": {
+    "setup": "expo install react react-native react-dom react-native-web expo-router expo-linking expo-constants expo-status-bar expo-splash-screen expo-font expo-haptics expo-system-ui react-native-screens react-native-safe-area-context react-native-svg @react-native-async-storage/async-storage lucide-react-native",
+    "start": "expo start",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "levels": "tsx scripts/build-levels.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --experimental-strip-types src/lib/rules.test.ts"
+  },
+  "dependencies": {
+    "expo": "~58.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "*",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.3"
+  },
+  "description": "FutGrid mobil tətbiqi: internetsiz futbol bilik oyunları (Expo / React Native)",
+  "engines": {
+    "node": ">=22.13"
+  }
+}
