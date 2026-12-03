@@ -4,16 +4,14 @@
   "private": true,
   "main": "expo-router/entry",
   "scripts": {
-    "setup": "expo install react react-native react-dom react-native-web expo-router expo-linking expo-constants expo-status-bar expo-splash-screen expo-font expo-haptics expo-system-ui react-native-screens react-native-safe-area-context react-native-svg @react-native-async-storage/async-storage lucide-react-native",
+    "setup": "expo install react react-native react-dom react-native-web expo-router expo-linking expo-constants expo-status-bar expo-splash-screen expo-font expo-haptics expo-system-ui react-native-screens react-native-safe-area-context react-native-svg lucide-react-native",
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "levels": "tsx scripts/build-levels.ts",
     "typecheck": "tsc --noEmit",
-    "test": "node --test --experimental-strip-types src/lib/rules.test.ts"
+    "test": "node --test --experimental-strip-types src/lib/text.test.ts"
   },
   "dependencies": {
-    "@react-native-async-storage/async-storage": "2.2.0",
     "expo": "~58.0.0",
     "expo-constants": "~58.0.16",
     "expo-font": "~58.0.12",
@@ -34,10 +32,9 @@
   },
   "devDependencies": {
     "@types/react": "*",
-    "tsx": "^4.19.0",
     "typescript": "^5.6.3"
   },
-  "description": "FutGrid mobil tətbiqi: internetsiz futbol bilik oyunları (Expo / React Native)",
+  "description": "FutGrid mobil tətbiqi: futgrid.az-ın futbol oyunları telefonda (Expo / React Native)",
   "engines": {
     "node": ">=22.13"
   }

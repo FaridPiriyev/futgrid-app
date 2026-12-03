@@ -1,10 +1,9 @@
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import { ChevronLeft, Heart, Lock, Star } from "lucide-react-native";
+import { ChevronLeft } from "lucide-react-native";
 import type { ReactNode } from "react";
 import {
   ActivityIndicator,
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -15,7 +14,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { caps } from "../lib/rules";
+import { caps } from "../lib/text";
 import { color, font, radius } from "../theme";
 
 export const tap = () => void Haptics.selectionAsync().catch(() => {});
@@ -25,25 +24,36 @@ export const buzz = (kind: "success" | "error") =>
   ).catch(() => {});
 
 // ---- layout ---------------------------------------------------------------------------------
+/** Room the floating tab bar takes at the bottom of tab screens. */
+export const TAB_BAR_SPACE = 116;
+
 export function Screen({
   children,
   scroll = false,
+  tabbed = false,
   edges = ["top"],
   style,
 }: {
   children: ReactNode;
   scroll?: boolean;
+  /** A tab screen: leave room under the content for the floating tab bar. */
+  tabbed?: boolean;
   edges?: ("top" | "bottom")[];
   style?: StyleProp<ViewStyle>;
 }) {
+  const bottom = tabbed ? { paddingBottom: TAB_BAR_SPACE } : null;
   return (
     <SafeAreaView edges={edges} style={styles.screen}>
       {scroll ? (
-        <ScrollView contentContainerStyle={[styles.pad, style]} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={[styles.pad, bottom, style]}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
           {children}
         </ScrollView>
       ) : (
-        <View style={[styles.pad, { flex: 1 }, style]}>{children}</View>
+        <View style={[styles.pad, { flex: 1 }, bottom, style]}>{children}</View>
       )}
     </SafeAreaView>
   );
@@ -147,97 +157,20 @@ export function BackHeader({ title, right }: { title: string; right?: ReactNode 
   );
 }
 
-// ---- game state -----------------------------------------------------------------------------
-export function Stars({ count, size = 14, gap = 2 }: { count: number; size?: number; gap?: number }) {
+
+/** Section title with an optional link on the right ("Hamısı"). */
+export function SectionHeader({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
   return (
-    <View style={{ flexDirection: "row", gap }} accessibilityLabel={`${count} ulduz`}>
-      {[1, 2, 3].map((i) => (
-        <Star
-          key={i}
-          size={size}
-          color={i <= count ? color.gold : color.dim}
-          fill={i <= count ? color.gold : "transparent"}
-          strokeWidth={2}
-        />
-      ))}
+    <View style={styles.section}>
+      <Text style={styles.sectionTitle} accessibilityRole="header">
+        {caps(title)}
+      </Text>
+      {action && onAction ? (
+        <Pressable accessibilityRole="link" hitSlop={10} onPress={onAction}>
+          <Text style={styles.sectionAction}>{action}</Text>
+        </Pressable>
+      ) : null}
     </View>
-  );
-}
-
-export function Lives({ left, total = 3 }: { left: number; total?: number }) {
-  return (
-    <View style={{ flexDirection: "row", gap: 4 }} accessibilityLabel={`${left} can qalıb`}>
-      {Array.from({ length: total }, (_, i) => (
-        <Heart key={i} size={18} color={i < left ? color.bad : color.dim} fill={i < left ? color.bad : "transparent"} />
-      ))}
-    </View>
-  );
-}
-
-/** The line above a game: lives on the left, progress on the right. */
-export function Status({ lives, progress }: { lives?: number; progress?: string }) {
-  return (
-    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 28 }}>
-      {lives === undefined ? <View /> : <Lives left={lives} />}
-      {progress ? <Text style={styles.progress}>{progress}</Text> : null}
-    </View>
-  );
-}
-
-/** Short message under the game (wrong answer, not in the list...). Fades on the next one. */
-export function Hint({ text, tone = "muted" }: { text: string | null; tone?: "muted" | "bad" | "good" }) {
-  const tint = { muted: color.muted, bad: color.bad, good: color.good }[tone];
-  return (
-    <Text style={[styles.hint, { color: tint }]} accessibilityLiveRegion="polite">
-      {text ?? " "}
-    </Text>
-  );
-}
-
-export function LockIcon() {
-  return <Lock size={16} color={color.dim} />;
-}
-
-/** End of a level: stars, a line about what happened, and the next step. */
-export function ResultSheet({
-  visible,
-  won,
-  stars,
-  title,
-  detail,
-  onNext,
-  onRetry,
-  onMap,
-  hasNext,
-}: {
-  visible: boolean;
-  won: boolean;
-  stars: number;
-  title: string;
-  detail?: ReactNode;
-  onNext: () => void;
-  onRetry: () => void;
-  onMap: () => void;
-  hasNext: boolean;
-}) {
-  return (
-    <Modal visible={visible} transparent animationType="fade" statusBarTranslucent>
-      <View style={styles.backdrop}>
-        <View style={styles.sheet}>
-          {won ? <Stars count={stars} size={34} gap={8} /> : null}
-          <Title style={{ marginTop: won ? 14 : 0, textAlign: "center" }}>{title}</Title>
-          {detail ? <View style={{ marginTop: 10, alignSelf: "stretch" }}>{detail}</View> : null}
-          <View style={{ marginTop: 22, alignSelf: "stretch", gap: 10 }}>
-            {won && hasNext ? <Button title="Növbəti səviyyə" onPress={onNext} /> : null}
-            {!won ? <Button title="Yenidən cəhd et" onPress={onRetry} /> : null}
-            <View style={{ flexDirection: "row", gap: 10 }}>
-              {won ? <Button kind="ghost" title="Yenidən" onPress={onRetry} style={{ flex: 1 }} /> : null}
-              <Button kind="ghost" title="Səviyyələr" onPress={onMap} style={{ flex: 1 }} />
-            </View>
-          </View>
-        </View>
-      </View>
-    </Modal>
   );
 }
 
@@ -254,8 +187,6 @@ export const styles = StyleSheet.create({
   },
   body: { fontFamily: font.body, fontSize: 15, lineHeight: 22, color: color.muted },
   num: { fontFamily: font.num, fontSize: 18, color: color.ink },
-  progress: { fontFamily: font.numSemi, fontSize: 15, color: color.muted },
-  hint: { fontFamily: font.bodyMedium, fontSize: 14, textAlign: "center", minHeight: 20 },
   button: {
     minHeight: 50,
     borderRadius: radius.md,
@@ -278,21 +209,13 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: color.line,
   },
+  section: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", marginBottom: 12 },
+  sectionTitle: { fontFamily: font.displayHeavy, fontSize: 22, lineHeight: 26, color: color.ink, letterSpacing: 0.4 },
+  sectionAction: { fontFamily: font.display, fontSize: 15, color: color.accentHi },
   card: {
     backgroundColor: color.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: color.line,
-  },
-  backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.72)", justifyContent: "flex-end" },
-  sheet: {
-    backgroundColor: color.surface,
-    borderTopLeftRadius: radius.xl,
-    borderTopRightRadius: radius.xl,
-    borderWidth: 1,
-    borderColor: color.line,
-    padding: 22,
-    paddingBottom: 34,
-    alignItems: "center",
   },
 });

@@ -4,7 +4,6 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { ProgressProvider } from "../src/progress";
 import { color, fontFiles } from "../src/theme";
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -20,16 +19,14 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <ProgressProvider>
-        <StatusBar style="light" />
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: color.page },
-            animation: "slide_from_right",
-          }}
-        />
-      </ProgressProvider>
+      <StatusBar style="light" />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: color.page },
+          animation: "slide_from_right",
+        }}
+      />
     </SafeAreaProvider>
   );
 }

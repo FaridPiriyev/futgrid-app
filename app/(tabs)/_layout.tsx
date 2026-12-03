@@ -1,31 +1,18 @@
 import { Tabs } from "expo-router";
-import { House, LayoutGrid, UserRound } from "lucide-react-native";
-import { color, font } from "../../src/theme";
+import { color } from "../../src/theme";
+import { TabBar } from "../../src/ui/TabBar";
 
 export default function TabsLayout() {
   return (
     <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: color.ink,
-        tabBarInactiveTintColor: color.faint,
-        tabBarStyle: { backgroundColor: color.page2, borderTopColor: color.line },
-        tabBarLabelStyle: { fontFamily: font.displaySemi, fontSize: 12, letterSpacing: 0.6 },
-        sceneStyle: { backgroundColor: color.page },
-      }}
+      tabBar={(props) => <TabBar state={props.state} navigation={props.navigation} />}
+      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: color.page } }}
     >
-      <Tabs.Screen
-        name="index"
-        options={{ title: "Əsas", tabBarIcon: ({ color: c, size }) => <House color={c} size={size} /> }}
-      />
-      <Tabs.Screen
-        name="games"
-        options={{ title: "Oyunlar", tabBarIcon: ({ color: c, size }) => <LayoutGrid color={c} size={size} /> }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{ title: "Profil", tabBarIcon: ({ color: c, size }) => <UserRound color={c} size={size} /> }}
-      />
+      <Tabs.Screen name="index" options={{ title: "Əsas" }} />
+      <Tabs.Screen name="games" options={{ title: "Oyunlar" }} />
+      <Tabs.Screen name="duel" options={{ title: "Duel" }} />
+      <Tabs.Screen name="profile" options={{ title: "Hesab" }} />
+      <Tabs.Screen name="search" options={{ title: "Ara" }} />
     </Tabs>
   );
 }

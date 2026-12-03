@@ -13,15 +13,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      # Game rules (wordle colours, search, stars, unlocking) run on plain Node, no install needed.
+      # Text helpers (dotted İ, number format, search) run on plain Node, no install needed.
       - run: npm test
-      # Every level file must be valid JSON with 60 levels.
-      - name: Level packs
-        run: |
-          node -e '
-            const fs = require("fs");
-            for (const g of ["wordle", "higherLower", "career", "clubOrder", "xox"]) {
-              const levels = JSON.parse(fs.readFileSync(`assets/levels/${g}.json`, "utf8"));
-              if (levels.length !== 60) throw new Error(`${g}: ${levels.length} levels`);
-              console.log(g, levels.length);
-            }'

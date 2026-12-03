@@ -1,18 +1,15 @@
 # FutGrid tətbiqi
 
-İnternetsiz oynanan futbol bilik oyunları (Expo / React Native). Sayt [futgrid.az](https://futgrid.az) ayrı repodadır. Tətbiqin işləməsi üçün sayt lazım deyil: səviyyələr, şriftlər və irəliləyiş tətbiqin içindədir.
+futgrid.az-ın futbol oyunları telefonda (Expo / React Native). Sayt [futgrid.az](https://futgrid.az) ayrı repodadır. Tətbiq sayta yalnız internet üzərindən, `api.futgrid.az` API-si ilə qoşulur. Kod ortaq deyil.
 
-Hər oyunda 60 səviyyə var: asan (1-20), normal (21-40) və çətin (41-60). Səviyyəni udanda növbəti açılır, ulduzlar telefonda saxlanılır.
+Hazırda:
 
-| Oyun | Səviyyədə nə var | Ulduz |
-|---|---|---|
-| Futbol Wordle | 1 soyad, 6 cəhd | 1-3 cəhd 3★, 4-5 cəhd 2★, 6 cəhd 1★ |
-| Yüksək yoxsa Aşağı? | 5-15 futbolçuluq zəncir | qalan can sayı |
-| Karyera yolu | 3 karyera | qalan can sayı |
-| Futbol X0X | 3×3 cədvəl, bir xətt (3 xana) tamamlanmalıdır | qalan can sayı |
-| Klubları sırala | 2 futbolçu | qalan can sayı |
+- **Əsas:** tam enli, avtomatik dəyişən slayder (Günün oyunçusu, Onlayn duel, Oyunlar, Reytinq), tez başla, populyar oyunlar, dostunu çağır, reytinq cədvəli (canlı, API-dən), Bizə yaz və sosial şəbəkələr.
+- **Oyunlar:** saytdakı 15 oyun, eyni şəkillərlə. Oyun səhifəsi oyunu hələlik saytda açır.
+- **Duel, Hesab:** onlayn rejim və giriş hələ hazırlanır, düymələr saytı açır.
+- **Ara:** oyun axtarışı.
 
-Hər səviyyədə 3 can var, səhv cavab bir can aparır.
+Aşağı menyu: Əsas, Oyunlar, Duel, Hesab, Ara.
 
 ## Başlamaq
 
@@ -46,47 +43,35 @@ Android Studio quraşdır və onun içindən virtual telefon (AVD) yarat. `npx e
 
 **3. Brauzerdə (tez baxmaq üçün)**
 
-`npx expo start` işlət və terminalda `w` bas. Görünüş təxminidir: titrəmə və klaviatura kimi telefon funksiyaları brauzerdə işləmir.
+`npx expo start` işlət və terminalda `w` bas. Görünüş təxminidir: titrəmə və klaviatura kimi telefon funksiyaları brauzerdə işləmir. Reytinq və onlayn sayı brauzerdə görünmür, çünki server localhost-a icazə vermir (CORS). Telefonda görünür.
 
 **4. Avtomatik testlər**
 
 ```
-npm test            # oyun qaydaları: Wordle rəngləri, axtarış, ulduzlar, səviyyə açılması
+npm test            # mətn köməkçiləri: İ hərfi, rəqəm formatı, axtarış
 npm run typecheck   # TypeScript yoxlaması (npm run setup-dan sonra)
 ```
 
-GitHub-da hər push-da `npm test` və səviyyə fayllarının yoxlaması avtomatik işləyir (`.github/workflows/ci.yml`).
+GitHub-da hər push-da `npm test` avtomatik işləyir (`.github/workflows/ci.yml`).
 
 **5. Başqalarına sınaq üçün vermək**
 
 Expo-nun EAS Build xidməti ilə Android üçün `.apk` faylı yaradıb dostlarına göndərə bilərsən. iPhone üçün TestFlight istifadə olunur. Bu addım mağazaya çıxmazdan əvvəl lazım olacaq.
 
-## Səviyyələri yeniləmək
-
-Səviyyələr FutGrid-in futbolçu məlumatından yaradılır. Oyun qaydaları saytdakı ilə eynidir, onların surəti `scripts/game-core/` qovluğundadır. Hazır səviyyələr `assets/levels/` qovluğunda saxlanılır, ona görə bu addım yalnız yeni məlumat gələndə lazımdır.
-
-```
-npm run levels -- --data ../futgrid/futgrid_app/public/data
-```
-
-`--data` sayt reposundakı `players.json`, `clubs.json` və s. olan qovluğu göstərir. Sayt reposu bu reponun yanındadırsa (`../futgrid`), `--data` yazmamaq olar. Seed sabitdir, ona görə eyni məlumatla eyni səviyyələr alınır.
-
-Saytda oyun qaydaları dəyişsə, `packages/game-core/src` qovluğunu `scripts/game-core/` qovluğuna yenidən köçür.
-
 ## Quruluş
 
-- `app/`: ekranlar (expo-router). Tablar (Əsas, Oyunlar, Profil), səviyyə xəritəsi və oyun ekranı.
-- `src/games/`: 5 oyunun ekranları.
-- `src/lib/rules.ts`: oyun qaydaları (React-siz, `npm test` bunları yoxlayır).
-- `src/progress.tsx`: irəliləyiş (AsyncStorage) və hesaba göndəriləcək bitmiş səviyyələrin növbəsi.
-- `src/theme.ts`: rənglər və şriftlər (Fira Sans Extra Condensed, Onest, Tektur). Şrift faylları `assets/fonts/` qovluğundadır, OFL lisenziyalıdır.
-- `scripts/`: səviyyə generatoru və oyun qaydalarının surəti.
+- `app/(tabs)/`: tablar. `index` (Əsas), `games`, `duel`, `profile` (Hesab), `search` (Ara).
+- `app/game/[key].tsx`: oyun səhifəsi (şəkil, təsvir, "Saytda oyna").
+- `src/catalog.ts`: 15 oyun, saytın `futgrid_app/src/lib/games/catalog.js` faylından köçürülüb.
+- `src/api.ts`: `api.futgrid.az` çağırışları (`/stats/live`, `/ratings/leaderboard`).
+- `src/ui/HeroSlider.tsx`: slayder. `src/ui/TabBar.tsx`: aşağı menyu.
+- `src/lib/text.ts`: React-siz köməkçilər (`npm test` bunları yoxlayır).
+- `src/theme.ts`: rənglər və şriftlər (Fira Sans Extra Condensed, Onest, Tektur). Şrift faylları `assets/fonts/`, şəkillər `assets/images/` qovluğundadır (saytın `public/images` şəkillərinin kiçildilmiş surəti).
 
-## Növbəti addım: hesabla sinxronizasiya
+Saytda oyun şəkli dəyişəndə `assets/images/gameN.webp` faylını da yenilə.
 
-Bitmiş səviyyələr artıq `pending` siyahısına yığılır. Sinxronizasiya üçün iki iş qalır:
+## Növbəti addımlar
 
-- **futgrid.az backend-i:** mobil giriş (Bearer token) və `POST /levels/progress` endpoint-i.
-- **Bu tətbiq:** giriş ekranı. Token `expo-secure-store`-da saxlanılacaq, internet olanda `pending` göndəriləcək.
-
-Tətbiq sayta yalnız internet üzərindən API ilə qoşulur. Kod ortaq deyil.
+- **Giriş:** backend artıq hazırdır (`X-Client: mobile`, Bearer token). Tətbiqə giriş ekranı və `expo-secure-store` lazımdır.
+- **Onlayn rejim:** rəqib axtarışı, otaq kodu, dəvətlər (saytın Socket.io serveri ilə).
+- **Oyunlar:** saytdakı oyunları bir-bir tətbiqə köçürmək.
