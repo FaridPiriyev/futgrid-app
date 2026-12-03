@@ -1,11 +1,10 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { ChevronLeft, ExternalLink, User, Users } from "lucide-react-native";
+import { ChevronLeft, User, Users } from "lucide-react-native";
 import { Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { findGame } from "../../src/catalog";
 import { caps } from "../../src/lib/text";
-import { openSite } from "../../src/links";
 import { color, font, radius } from "../../src/theme";
 import { Body, Button, Screen, Title } from "../../src/ui/kit";
 
@@ -72,7 +71,7 @@ export default function GamePage() {
           </View>
 
           <Body style={{ marginTop: 18, fontSize: 13 }}>
-            Bu oyun tətbiqə tezliklə gəlir. Hələlik futgrid.az saytında açılır.
+            Bu oyun tətbiqə tezliklə gəlir.
           </Body>
         </View>
       </ScrollView>
@@ -88,11 +87,7 @@ export default function GamePage() {
       </Pressable>
 
       <View style={[s.bar, { paddingBottom: Math.max(insets.bottom, 12) }]}>
-        <Button
-          title="Saytda oyna"
-          iconAfter={<ExternalLink size={18} color={color.ink} />}
-          onPress={() => openSite(game.href)}
-        />
+        <Button title="Tezliklə" disabled onPress={() => {}} />
       </View>
     </View>
   );

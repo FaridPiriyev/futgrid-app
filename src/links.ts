@@ -1,7 +1,6 @@
 import { Linking } from "react-native";
-import { SITE_URL } from "./catalog";
 
-/** Same contact and social accounts as the site (futgrid_app/src/lib/contact.js, socials.js). */
+/** Contact and social accounts. */
 export const CONTACT_EMAIL = "futgrid.az@gmail.com";
 
 export const SOCIALS = [
@@ -12,11 +11,6 @@ export const SOCIALS = [
 
 export function openUrl(url: string) {
   void Linking.openURL(url).catch(() => {});
-}
-
-/** Opens a page of futgrid.az in the browser, e.g. openSite("/oyunlar/futbol-x0x"). */
-export function openSite(path = "/") {
-  openUrl(`${SITE_URL}${path}`);
 }
 
 export function writeToUs() {

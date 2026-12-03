@@ -1,22 +1,20 @@
-import { Bot, ExternalLink, Swords, UserPlus, type LucideIcon } from "lucide-react-native";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Bot, Swords, UserPlus, type LucideIcon } from "lucide-react-native";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { caps } from "../../src/lib/text";
-import { openSite } from "../../src/links";
 import { color, font, radius } from "../../src/theme";
 import { Body, Screen, Title, tap } from "../../src/ui/kit";
 
 /**
- * Online modes are not in the app yet; each card opens the same mode on futgrid.az.
+ * Online modes are not in the app yet; the cards show "Tezliklə".
  * Next step: matchmaking and rooms over the site's Socket.io server.
  */
-const MODES: { key: string; title: string; text: string; Icon: LucideIcon; tint: string; path: string }[] = [
+const MODES: { key: string; title: string; text: string; Icon: LucideIcon; tint: string }[] = [
   {
     key: "online",
     title: "Onlayn rəqib",
     text: "Səviyyənə yaxın rəqiblə eyni anda oyna. Qələbə reytinq xalı gətirir.",
     Icon: Swords,
     tint: color.accentHi,
-    path: "/oyunlar/futbol-x0x",
   },
   {
     key: "room",
@@ -24,7 +22,6 @@ const MODES: { key: string; title: string; text: string; Icon: LucideIcon; tint:
     text: "Otaq yarat və 6 rəqəmli kodu göndər, ya da dostunun koduna qoşul.",
     Icon: UserPlus,
     tint: color.gold,
-    path: "/oyunlar?filter=duo",
   },
   {
     key: "bot",
@@ -32,7 +29,6 @@ const MODES: { key: string; title: string; text: string; Icon: LucideIcon; tint:
     text: "Asan, normal və ya çətin bot. Ardıcıl düzgün cavablar reytinq xalı verir.",
     Icon: Bot,
     tint: color.good,
-    path: "/oyunlar/futbol-x0x",
   },
 ];
 
@@ -41,18 +37,18 @@ export default function Duel() {
     <Screen scroll tabbed>
       <View style={{ paddingTop: 8 }}>
         <Title>{caps("Duel")}</Title>
-        <Body style={{ marginTop: 4 }}>Rəqibini seç. Onlayn oyunlar tətbiqə tezliklə gəlir, hələlik saytda açılır.</Body>
+        <Body style={{ marginTop: 4 }}>Rəqibini seç. Onlayn oyunlar tezliklə gəlir.</Body>
       </View>
 
       <View style={{ gap: 12, marginTop: 20 }}>
-        {MODES.map(({ key, title, text, Icon, tint, path }) => (
+        {MODES.map(({ key, title, text, Icon, tint }) => (
           <Pressable
             key={key}
-            accessibilityRole="link"
-            accessibilityLabel={`${title}, saytda açılır`}
+            accessibilityRole="button"
+            accessibilityLabel={`${title}, tezliklə`}
             onPress={() => {
               tap();
-              openSite(path);
+              Alert.alert(title, "Bu rejim tezliklə tətbiqə əlavə olunacaq.");
             }}
             style={({ pressed }) => [s.card, pressed && { opacity: 0.85 }]}
           >
@@ -63,7 +59,7 @@ export default function Duel() {
               <Text style={s.title}>{title}</Text>
               <Text style={s.text}>{text}</Text>
             </View>
-            <ExternalLink size={18} color={color.faint} />
+            <Text style={s.soon}>Tezliklə</Text>
           </Pressable>
         ))}
       </View>
@@ -84,5 +80,6 @@ const s = StyleSheet.create({
   },
   icon: { width: 52, height: 52, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   title: { fontFamily: font.displayHeavy, fontSize: 21, color: color.ink },
+  soon: { fontFamily: font.bodySemi, fontSize: 12, color: color.faint },
   text: { fontFamily: font.body, fontSize: 13, lineHeight: 19, color: color.muted, marginTop: 2 },
 });

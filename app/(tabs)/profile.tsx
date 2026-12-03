@@ -1,10 +1,10 @@
 import { router, useFocusEffect } from "expo-router";
-import { ChevronRight, Globe, LogOut, Mail, Trophy, UserRound } from "lucide-react-native";
+import { ChevronRight, FileText, Info, LogOut, Mail, ShieldCheck, Trophy, UserRound } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { useAuth } from "../../src/auth";
 import { caps, groupDigits } from "../../src/lib/text";
-import { SOCIALS, openSite, openUrl, writeToUs } from "../../src/links";
+import { SOCIALS, openUrl, writeToUs } from "../../src/links";
 import { color, font, radius } from "../../src/theme";
 import { Avatar } from "../../src/ui/Avatar";
 import { Body, Button, Screen, Title, tap } from "../../src/ui/kit";
@@ -74,8 +74,7 @@ export default function Account() {
           </View>
           <Text style={s.name}>Qonaq</Text>
           <Body style={{ textAlign: "center", marginTop: 4 }}>
-            Daxil ol və ya qeydiyyatdan keç: reytinqin, dostların və oyun dəvətlərin burada olacaq. Saytdakı hesabın burada da
-            işləyir.
+            Daxil ol və ya qeydiyyatdan keç: reytinqin, dostların və oyun dəvətlərin burada olacaq.
           </Body>
           <Button title="Daxil ol / Qeydiyyat" onPress={() => router.push("/auth")} style={{ marginTop: 16, alignSelf: "stretch" }} />
         </View>
@@ -85,7 +84,9 @@ export default function Account() {
         {status === "signed" ? (
           <Row Icon={Trophy} label="Reytinq cədvəli" onPress={() => router.navigate("/")} />
         ) : null}
-        <Row Icon={Globe} label="futgrid.az saytı" onPress={() => openSite("/")} />
+        <Row Icon={Info} label="Haqqımızda" onPress={() => router.push("/legal/about")} />
+        <Row Icon={ShieldCheck} label="Məxfilik siyasəti" onPress={() => router.push("/legal/privacy")} />
+        <Row Icon={FileText} label="İstifadə şərtləri" onPress={() => router.push("/legal/terms")} />
         <Row Icon={Mail} label="Bizə yaz" onPress={writeToUs} />
         {status === "signed" ? (
           <Row
@@ -132,7 +133,7 @@ function Row({
   onPress,
   danger = false,
 }: {
-  Icon: typeof Globe;
+  Icon: typeof Info;
   label: string;
   onPress: () => void;
   danger?: boolean;

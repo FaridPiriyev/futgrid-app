@@ -17,13 +17,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ApiError, request } from "../src/api";
 import { useAuth } from "../src/auth";
 import { caps, isEmail, isUsername } from "../src/lib/text";
-import { openSite } from "../src/links";
 import { color, font, radius } from "../src/theme";
 import { Button, tap } from "../src/ui/kit";
 
 type Mode = "login" | "register";
 
-/** Sign in or sign up: Google, or e-mail + password. Same accounts as futgrid.az. */
+/** Sign in or sign up: Google, or e-mail + password.  */
 export default function AuthScreen() {
   const { login, register, signInWithGoogle } = useAuth();
   const [mode, setMode] = useState<Mode>("login");
@@ -165,8 +164,8 @@ export default function AuthScreen() {
           <Text style={s.title}>{caps(mode === "login" ? "Xoş gəldin" : "Hesab yarat")}</Text>
           <Text style={s.lead}>
             {mode === "login"
-              ? "futgrid.az hesabınla daxil ol: reytinqin, dostların və nəticələrin burada da olacaq."
-              : "Bir hesab həm saytda, həm tətbiqdə işləyir. Hamı 1000 reytinqlə başlayır."}
+              ? "Hesabınla daxil ol: reytinqin, dostların və nəticələrin burada olacaq."
+              : "Hamı 1000 reytinqlə başlayır. Nəticələrin hesabında saxlanılır."}
           </Text>
 
           <View style={s.tabs} accessibilityRole="tablist">
@@ -282,11 +281,11 @@ export default function AuthScreen() {
           {mode === "register" ? (
             <Text style={s.terms}>
               Qeydiyyatdan keçməklə{" "}
-              <Text style={s.termsLink} onPress={() => openSite("/istifade-sertleri")}>
+              <Text style={s.termsLink} onPress={() => router.push("/legal/terms")}>
                 İstifadə şərtlərini
               </Text>{" "}
               və{" "}
-              <Text style={s.termsLink} onPress={() => openSite("/mexfilik-siyaseti")}>
+              <Text style={s.termsLink} onPress={() => router.push("/legal/privacy")}>
                 Məxfilik siyasətini
               </Text>{" "}
               qəbul edirsən.
