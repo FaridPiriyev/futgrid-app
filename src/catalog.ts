@@ -66,10 +66,10 @@ export const GAMES: Game[] = [
     key: "wordle",
     title: "Futbol Wordle",
     genre: "Söz oyunu",
-    description: "Futbolçunun soyadını 6 cəhddə tap. Hərflər yaşıl, sarı və ya boz yanır, hər səhvdən sonra ipucu açılır.",
+    description: "Günün futbolçusunun soyadını 6 cəhddə tap. Hərflər yaşıl, sarı və ya boz yanır. Hər gün yeni söz, hamı eyni sözü axtarır.",
     image: require("../assets/images/game5.webp"),
     href: "/oyunlar/futbol-wordle",
-    tags: ["Tək oyunçu", "Günün oyunçusu", "Sonsuz"],
+    tags: ["Tək oyunçu", "Günün oyunçusu", "3 çətinlik"],
     modes: ["solo"],
   },
   {
@@ -175,6 +175,11 @@ export const GAMES: Game[] = [
 ];
 
 /** Order of the "Populyar oyunlar" row on the home screen. */
+/** Games that already run inside the app, and the screen that plays them. */
+export const PLAY_ROUTES: Partial<Record<string, "/play/wordle">> = {
+  wordle: "/play/wordle",
+};
+
 export const POPULAR = ["x0x", "wordle", "karyera", "yuksek", "ortaq", "auksion", "sekil", "ikiherf"];
 
 export function findGame(key: string | undefined): Game | undefined {

@@ -4,6 +4,7 @@ import * as WebBrowser from "expo-web-browser";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Platform } from "react-native";
 import { API_URL, ApiError, request } from "./api";
+import { getGuestId } from "./lib/guest";
 import { deleteSecret, readSecret, writeSecret } from "./lib/secure";
 import { base64ToBase64Url, bytesToBase64Url } from "./lib/text";
 
@@ -38,6 +39,8 @@ type AuthContext = {
   logout: () => Promise<void>;
   /** Calls the API as the signed-in user; refreshes the token when it has expired. */
   authRequest: <T>(path: string, options?: Parameters<typeof request>[1]) => Promise<T>;
+  /** Calls the API as the signed-in user, or as a guest when nobody is signed in (games). */
+  playerRequest: <T>(path: string, options?: Parameters<typeof request>[1]) => Promise<T>;
 };
 
 const REFRESH_KEY = "futgrid.refreshToken";
@@ -116,6 +119,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [refresh],
   );
 
+  const playerRequest = useCallback(
+    async <T,>(path: string, options: Parameters<typeof request>[1] = {}): Promise<T> => {
+      const token =
+        access.current && access.current.expiresAt - Date.now() > 30_000 ? access.current.token : await refresh();
+      if (token) {
+        try {
+          return await request<T>(path, { ...options, token });
+        } catch (error) {
+          if (!(error instanceof ApiError) || error.status !== 401) throw error;
+          const fresh = await refresh();
+          if (fresh) return request<T>(path, { ...options, token: fresh });
+        }
+      }
+      return request<T>(path, { ...options, guestId: await getGuestId() });
+    },
+    [refresh],
+  );
+
   const login = useCallback(
     async (email: string, password: string) => {
       const data = await request<TokenResponse>("/auth/login", {
@@ -178,8 +199,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [signOutLocally]);
 
   const value = useMemo<AuthContext>(
-    () => ({ status, user, login, register, signInWithGoogle, logout, authRequest }),
-    [status, user, login, register, signInWithGoogle, logout, authRequest],
+    () => ({ status, user, login, register, signInWithGoogle, logout, authRequest, playerRequest }),
+    [status, user, login, register, signInWithGoogle, logout, authRequest, playerRequest],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

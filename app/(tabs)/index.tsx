@@ -31,11 +31,11 @@ export default function Home() {
       {
         key: "daily",
         badge: `Günün oyunçusu · #${dayNumber()}`,
-        title: "Bu gün kim gizlənib?",
-        text: "6 ipucu, bir futbolçu. Hamı eyni tapmacanı həll edir.",
-        cta: "Tapmacanı həll et",
-        image: require("../../assets/images/game6.webp"),
-        onPress: () => router.push({ pathname: "/game/[key]", params: { key: "karyera" } }),
+        title: "Bu günün soyadını tap",
+        text: "Futbol Wordle: 6 cəhd, bir futbolçu. Hamı eyni sözü axtarır.",
+        cta: "Wordle oyna",
+        image: require("../../assets/images/game5.webp"),
+        onPress: () => router.push("/play/wordle"),
       },
       {
         key: "duel",

@@ -26,11 +26,13 @@ type RequestOptions = {
   method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   body?: unknown;
   token?: string | null;
+  /** Players without an account: a random id kept on the phone (the site does the same). */
+  guestId?: string | null;
   timeoutMs?: number;
 };
 
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = "GET", body, token, timeoutMs = 12_000 } = options;
+  const { method = "GET", body, token, guestId, timeoutMs = 12_000 } = options;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   let res: Response;
@@ -42,7 +44,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
         "Accept-Language": "az",
         "X-Client": "mobile",
         ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : guestId ? { "X-Guest-Id": guestId } : {}),
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: controller.signal,

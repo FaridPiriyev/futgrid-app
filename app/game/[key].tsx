@@ -1,9 +1,9 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { ChevronLeft, User, Users } from "lucide-react-native";
+import { ChevronLeft, Play, User, Users } from "lucide-react-native";
 import { Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
-import { findGame } from "../../src/catalog";
+import { PLAY_ROUTES, findGame } from "../../src/catalog";
 import { caps } from "../../src/lib/text";
 import { color, font, radius } from "../../src/theme";
 import { Body, Button, Screen, Title } from "../../src/ui/kit";
@@ -23,6 +23,7 @@ export default function GamePage() {
     );
   }
 
+  const playRoute = PLAY_ROUTES[game.key];
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
   const coverHeight = Math.round((width * 9) / 16) + insets.top;
 
@@ -70,9 +71,9 @@ export default function GamePage() {
             ) : null}
           </View>
 
-          <Body style={{ marginTop: 18, fontSize: 13 }}>
-            Bu oyun tətbiqə tezliklə gəlir.
-          </Body>
+          {playRoute ? null : (
+            <Body style={{ marginTop: 18, fontSize: 13 }}>Bu oyun tətbiqə tezliklə gəlir.</Body>
+          )}
         </View>
       </ScrollView>
 
@@ -87,7 +88,11 @@ export default function GamePage() {
       </Pressable>
 
       <View style={[s.bar, { paddingBottom: Math.max(insets.bottom, 12) }]}>
-        <Button title="Tezliklə" disabled onPress={() => {}} />
+        {playRoute ? (
+          <Button title="Oyna" kind="gold" icon={<Play size={18} color={color.onGold} />} onPress={() => router.push(playRoute)} />
+        ) : (
+          <Button title="Tezliklə" disabled onPress={() => {}} />
+        )}
       </View>
     </View>
   );
