@@ -1,46 +1,104 @@
-import { ChevronRight, Globe, Mail, UserRound } from "lucide-react-native";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { caps } from "../../src/lib/text";
+import { router, useFocusEffect } from "expo-router";
+import { ChevronRight, Globe, LogOut, Mail, Trophy, UserRound } from "lucide-react-native";
+import { useCallback, useState } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { useAuth } from "../../src/auth";
+import { caps, groupDigits } from "../../src/lib/text";
 import { SOCIALS, openSite, openUrl, writeToUs } from "../../src/links";
 import { color, font, radius } from "../../src/theme";
-import { Body, Button, Screen, Title } from "../../src/ui/kit";
+import { Avatar } from "../../src/ui/Avatar";
+import { Body, Button, Screen, Title, tap } from "../../src/ui/kit";
 
-/** Account tab. Sign-in comes next (the backend already accepts Bearer tokens from the app). */
+type MyRating = { rank: number | null; rating: number; peak?: number; games: number; wins?: number; losses?: number };
+
+/** Account tab: who you are, your overall rating, sign out. Guests get the sign-in button. */
 export default function Account() {
-  const links = [
-    { key: "site", label: "futgrid.az saytı", Icon: Globe, onPress: () => openSite("/") },
-    { key: "mail", label: "Bizə yaz", Icon: Mail, onPress: writeToUs },
-  ];
+  const { status, user, logout, authRequest } = useAuth();
+  const [rating, setRating] = useState<MyRating | null>(null);
+
+  // Fresh numbers every time the tab is opened.
+  useFocusEffect(
+    useCallback(() => {
+      if (status !== "signed") return;
+      let alive = true;
+      authRequest<MyRating>("/ratings/me")
+        .then((r) => alive && setRating(r))
+        .catch(() => {});
+      return () => {
+        alive = false;
+      };
+    }, [status, authRequest]),
+  );
+
   return (
     <Screen scroll tabbed>
       <View style={{ paddingTop: 8 }}>
         <Title>{caps("Hesab")}</Title>
       </View>
 
-      <View style={s.guest}>
-        <View style={s.avatar}>
-          <UserRound size={30} color={color.muted} />
+      {status === "loading" ? (
+        <View style={[s.card, { alignItems: "center", paddingVertical: 40 }]}>
+          <ActivityIndicator color={color.accent} />
         </View>
-        <Text style={s.guestName}>Qonaq</Text>
-        <Body style={{ textAlign: "center", marginTop: 4 }}>
-          Tezliklə buradan daxil olacaqsan: reytinqin, dostların və oyun dəvətlərin burada görünəcək.
-        </Body>
-        <Button title="Saytda daxil ol" onPress={() => openSite("/")} style={{ marginTop: 16, alignSelf: "stretch" }} />
-      </View>
+      ) : status === "signed" && user ? (
+        <>
+          <View style={[s.card, s.me]}>
+            <Avatar name={user.displayName ?? user.username} url={user.avatarUrl} size={64} />
+            <View style={{ flex: 1 }}>
+              <Text style={s.name} numberOfLines={1}>
+                {user.displayName ?? user.username}
+              </Text>
+              <Text style={s.handle} numberOfLines={1}>
+                @{user.username}
+              </Text>
+              <Text style={s.email} numberOfLines={1}>
+                {user.email}
+              </Text>
+            </View>
+          </View>
+
+          <View style={[s.card, s.stats]}>
+            <Stat label="Reytinq" value={rating ? groupDigits(rating.rating) : "…"} tint={color.gold} />
+            <Stat label="Yer" value={rating?.rank ? `#${rating.rank}` : "–"} />
+            <Stat label="Oyun" value={rating ? String(rating.games) : "…"} />
+            <Stat label="Ən yüksək" value={rating?.peak ? groupDigits(rating.peak) : "–"} />
+          </View>
+          {rating && rating.games === 0 ? (
+            <Body style={{ marginTop: 10, fontSize: 13 }}>Hələ reytinqli oyun yoxdur. Hamı 1000 xalla başlayır.</Body>
+          ) : null}
+        </>
+      ) : (
+        <View style={[s.card, s.guest]}>
+          <View style={s.guestIcon}>
+            <UserRound size={30} color={color.muted} />
+          </View>
+          <Text style={s.name}>Qonaq</Text>
+          <Body style={{ textAlign: "center", marginTop: 4 }}>
+            Daxil ol və ya qeydiyyatdan keç: reytinqin, dostların və oyun dəvətlərin burada olacaq. Saytdakı hesabın burada da
+            işləyir.
+          </Body>
+          <Button title="Daxil ol / Qeydiyyat" onPress={() => router.push("/auth")} style={{ marginTop: 16, alignSelf: "stretch" }} />
+        </View>
+      )}
 
       <View style={s.list}>
-        {links.map(({ key, label, Icon, onPress }, i) => (
-          <Pressable
-            key={key}
-            accessibilityRole="link"
-            onPress={onPress}
-            style={({ pressed }) => [s.item, i > 0 && s.itemLine, pressed && { backgroundColor: color.deep }]}
-          >
-            <Icon size={20} color={color.soft} />
-            <Text style={s.itemText}>{label}</Text>
-            <ChevronRight size={18} color={color.faint} />
-          </Pressable>
-        ))}
+        {status === "signed" ? (
+          <Row Icon={Trophy} label="Reytinq cədvəli" onPress={() => router.navigate("/")} />
+        ) : null}
+        <Row Icon={Globe} label="futgrid.az saytı" onPress={() => openSite("/")} />
+        <Row Icon={Mail} label="Bizə yaz" onPress={writeToUs} />
+        {status === "signed" ? (
+          <Row
+            Icon={LogOut}
+            label="Çıxış"
+            danger
+            onPress={() => {
+              tap();
+              setRating(null);
+              void logout();
+            }}
+          />
+        ) : null}
       </View>
 
       <View style={s.socials}>
@@ -59,25 +117,65 @@ export default function Account() {
   );
 }
 
+function Stat({ label, value, tint = color.ink }: { label: string; value: string; tint?: string }) {
+  return (
+    <View style={s.stat}>
+      <Text style={[s.statValue, { color: tint }]}>{value}</Text>
+      <Text style={s.statLabel}>{label}</Text>
+    </View>
+  );
+}
+
+function Row({
+  Icon,
+  label,
+  onPress,
+  danger = false,
+}: {
+  Icon: typeof Globe;
+  label: string;
+  onPress: () => void;
+  danger?: boolean;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [s.item, pressed && { backgroundColor: color.deep }]}
+    >
+      <Icon size={20} color={danger ? color.bad : color.soft} />
+      <Text style={[s.itemText, danger && { color: color.bad }]}>{label}</Text>
+      {danger ? null : <ChevronRight size={18} color={color.faint} />}
+    </Pressable>
+  );
+}
+
 const s = StyleSheet.create({
-  guest: {
-    marginTop: 18,
-    padding: 20,
-    alignItems: "center",
+  card: {
+    marginTop: 16,
     borderRadius: radius.xl,
     backgroundColor: color.surface,
     borderWidth: 1,
     borderColor: color.line,
   },
-  avatar: {
+  me: { flexDirection: "row", alignItems: "center", gap: 14, padding: 16 },
+  name: { fontFamily: font.displayHeavy, fontSize: 24, color: color.ink },
+  handle: { fontFamily: font.bodyMedium, fontSize: 14, color: color.accentHi },
+  email: { fontFamily: font.body, fontSize: 13, color: color.faint, marginTop: 2 },
+  stats: { flexDirection: "row", paddingVertical: 14 },
+  stat: { flex: 1, alignItems: "center", gap: 2 },
+  statValue: { fontFamily: font.num, fontSize: 20 },
+  statLabel: { fontFamily: font.body, fontSize: 12, color: color.muted },
+  guest: { padding: 20, alignItems: "center" },
+  guestIcon: {
     width: 68,
     height: 68,
     borderRadius: 34,
     backgroundColor: color.deep,
     alignItems: "center",
     justifyContent: "center",
+    marginBottom: 10,
   },
-  guestName: { fontFamily: font.displayHeavy, fontSize: 24, color: color.ink, marginTop: 10 },
   list: {
     marginTop: 16,
     borderRadius: radius.lg,
@@ -86,8 +184,15 @@ const s = StyleSheet.create({
     borderColor: color.line,
     overflow: "hidden",
   },
-  item: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, height: 56 },
-  itemLine: { borderTopWidth: 1, borderTopColor: color.line },
+  item: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingHorizontal: 16,
+    height: 56,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: color.line,
+  },
   itemText: { flex: 1, fontFamily: font.bodySemi, fontSize: 15, color: color.ink },
   socials: { flexDirection: "row", gap: 8, marginTop: 16 },
   social: {

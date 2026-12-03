@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { Bell, Bot, Crown, Swords, UserPlus } from "lucide-react-native";
+import { Bot, Crown, Swords, UserPlus } from "lucide-react-native";
 import { useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -8,6 +8,7 @@ import { GAMES, popularGames } from "../../src/catalog";
 import { caps, dayNumber, groupDigits, initial } from "../../src/lib/text";
 import { SOCIALS, openUrl, writeToUs } from "../../src/links";
 import { color, font, radius } from "../../src/theme";
+import { AccountButton } from "../../src/ui/Avatar";
 import { GameCard } from "../../src/ui/GameCard";
 import { HeroSlider, type Slide } from "../../src/ui/HeroSlider";
 import { SectionHeader, TAB_BAR_SPACE, tap } from "../../src/ui/kit";
@@ -129,18 +130,7 @@ function TopBar({ top, online }: { top: number; online: number | null }) {
           <Text style={s.onlineText}>onlayn</Text>
         </View>
       ) : null}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Bildirişlər"
-        hitSlop={8}
-        onPress={() => {
-          tap();
-          router.push("/profile");
-        }}
-        style={s.bell}
-      >
-        <Bell size={19} color={color.ink} />
-      </Pressable>
+      <AccountButton />
     </View>
   );
 }
@@ -334,16 +324,6 @@ const s = StyleSheet.create({
   onlineDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: color.good },
   onlineNum: { fontFamily: font.num, fontSize: 13, color: color.ink },
   onlineText: { fontFamily: font.bodyMedium, fontSize: 12, color: color.soft },
-  bell: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(5,6,10,0.55)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.14)",
-  },
 
   quick: { flexDirection: "row", gap: 10 },
   quickMain: {

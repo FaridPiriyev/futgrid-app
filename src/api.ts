@@ -1,27 +1,80 @@
 import { useEffect, useState } from "react";
 
 /**
- * The site's backend. Public endpoints only for now (no sign-in yet). The app sends
- * `X-Client: mobile` so later the same backend returns tokens in the body instead of cookies.
+ * The FutGrid backend (same one the site uses, so accounts and ratings are shared).
+ * The app sends `X-Client: mobile`, so the server returns tokens in the body instead of cookies.
  *
- * In the browser preview (`w` in Expo) these calls are blocked by CORS because localhost is not
- * in the server's allowed origins; on the phone (Expo Go) they work. Screens show a fallback.
+ * In the browser preview (`w` in Expo) calls are blocked by CORS because localhost is not in
+ * the server's allowed origins; on the phone (Expo Go) they work. Screens show a fallback.
  */
-export const API_URL = "https://api.futgrid.az";
+export const API_ORIGIN = "https://api.futgrid.az";
+export const API_URL = `${API_ORIGIN}/v1`;
 
-async function get<T>(path: string, timeoutMs = 8000): Promise<T> {
+/** Error from the server ({ error: { code, message } }) or from the network. */
+export class ApiError extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+    readonly status = 0,
+    readonly details: { field?: string; rule?: string }[] = [],
+  ) {
+    super(message);
+  }
+}
+
+type RequestOptions = {
+  method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
+  body?: unknown;
+  token?: string | null;
+  timeoutMs?: number;
+};
+
+export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const { method = "GET", body, token, timeoutMs = 12_000 } = options;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let res: Response;
   try {
-    const res = await fetch(`${API_URL}${path}`, {
-      headers: { Accept: "application/json", "X-Client": "mobile" },
+    res = await fetch(`${API_URL}${path}`, {
+      method,
+      headers: {
+        Accept: "application/json",
+        "Accept-Language": "az",
+        "X-Client": "mobile",
+        ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: controller.signal,
     });
-    if (!res.ok) throw new Error(`${path}: ${res.status}`);
-    return (await res.json()) as T;
+  } catch {
+    throw new ApiError("NETWORK", "İnternet bağlantısı yoxdur. Yenidən cəhd et.");
   } finally {
     clearTimeout(timer);
   }
+  const text = await res.text();
+  let data: unknown = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    data = null;
+  }
+  if (!res.ok) {
+    const err = (data as { error?: { code?: string; message?: string; details?: [] } } | null)?.error;
+    throw new ApiError(
+      err?.code ?? `HTTP_${res.status}`,
+      err?.message ?? "Xəta baş verdi. Bir az sonra yenidən cəhd et.",
+      res.status,
+      err?.details ?? [],
+    );
+  }
+  return data as T;
+}
+
+/** Avatars may come as "/media/…" from the server. */
+export function mediaUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  return url.startsWith("/") ? `${API_ORIGIN}${url}` : url;
 }
 
 // ---- live counter -----------------------------------------------------------------------------
@@ -33,7 +86,7 @@ export function useLive(): number | null {
   useEffect(() => {
     let alive = true;
     const load = () =>
-      get<Live>("/stats/live")
+      request<Live>("/stats/live")
         .then((live) => {
           if (alive) setCount(live.visitors ?? live.online ?? 0);
         })
@@ -73,7 +126,7 @@ export function useLeaderboard(period: Period, limit = 5): Board {
   useEffect(() => {
     let alive = true;
     setBoard((b) => ({ status: "loading", entries: b.entries }));
-    get<LeaderResponse>(`/ratings/leaderboard?period=${period}&limit=${limit}`)
+    request<LeaderResponse>(`/ratings/leaderboard?period=${period}&limit=${limit}`)
       .then((data) => {
         if (alive) setBoard({ status: "ready", entries: data.entries ?? [] });
       })

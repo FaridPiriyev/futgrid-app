@@ -48,3 +48,30 @@ export function matches(query: string, fields: string[]): boolean {
   const hay = fields.map(fold).join(" ");
   return words.every((w) => hay.includes(w));
 }
+
+// ---- sign-in helpers --------------------------------------------------------------------------
+const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+
+/** Bytes → base64url without padding (PKCE verifier). */
+export function bytesToBase64Url(bytes: Uint8Array): string {
+  let out = "";
+  for (let i = 0; i < bytes.length; i += 3) {
+    const a = bytes[i] ?? 0;
+    const b = bytes[i + 1];
+    const c = bytes[i + 2];
+    const n = (a << 16) | ((b ?? 0) << 8) | (c ?? 0);
+    out += B64[(n >> 18) & 63]! + B64[(n >> 12) & 63]!;
+    if (b !== undefined) out += B64[(n >> 6) & 63]!;
+    if (c !== undefined) out += B64[n & 63]!;
+  }
+  return out;
+}
+
+/** Standard base64 (what expo-crypto returns) → base64url without padding (PKCE challenge). */
+export function base64ToBase64Url(base64: string): string {
+  return base64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+/** Same rules as the server (backend/src/modules/auth/schemas.ts). */
+export const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+export const isUsername = (value: string) => /^[A-Za-z0-9_]{3,20}$/.test(value.trim());

@@ -6,7 +6,8 @@ Hazırda:
 
 - **Əsas:** tam enli, avtomatik dəyişən slayder (Günün oyunçusu, Onlayn duel, Oyunlar, Reytinq), tez başla, populyar oyunlar, dostunu çağır, reytinq cədvəli (canlı, API-dən), Bizə yaz və sosial şəbəkələr.
 - **Oyunlar:** saytdakı 15 oyun, eyni şəkillərlə. Oyun səhifəsi oyunu hələlik saytda açır.
-- **Duel, Hesab:** onlayn rejim və giriş hələ hazırlanır, düymələr saytı açır.
+- **Hesab:** e-poçt + şifrə və ya Google ilə giriş, qeydiyyat, şifrəni unutdum. Hesablar saytla eynidir: saytda açılan hesabla tətbiqə girmək olur, tətbiqdə açılan hesab admin paneldə görünür. Sağ yuxarıdakı ikon girişi açır.
+- **Duel:** onlayn rejim hələ hazırlanır, düymələr saytı açır.
 - **Ara:** oyun axtarışı.
 
 Aşağı menyu: Əsas, Oyunlar, Duel, Hesab, Ara.
@@ -70,8 +71,14 @@ Expo-nun EAS Build xidməti ilə Android üçün `.apk` faylı yaradıb dostlar�
 
 Saytda oyun şəkli dəyişəndə `assets/images/gameN.webp` faylını da yenilə.
 
+## Giriş necə işləyir
+
+- E-poçt + şifrə: `/auth/login`, `/auth/register`. Qeydiyyatdan sonra server təsdiq linki göndərir, təsdiqlənməmiş hesabla daxil olmaq olmur.
+- Google: tətbiq brauzer pəncərəsində `/auth/google?redirect=…&challenge=…` açır. Google-dan sonra server tətbiqə bir dəfəlik kod qaytarır, tətbiq onu `/auth/mobile/exchange` ilə tokenlərə dəyişir (PKCE). Bunun üçün saytın backend-inə `futgrid-mobil-google-giris.patch` lazımdır.
+- Expo Go-da Google girişi yalnız telefon və kompüter eyni Wi-Fi-da olanda işləyir (`--tunnel` ilə yox): server yalnız `futgrid://` və lokal şəbəkədəki `exp://` ünvanlarına kod göndərir.
+- Refresh token telefonun açar anbarında (`expo-secure-store`), access token yaddaşdadır. Vaxtı bitəndə özü yenilənir.
+
 ## Növbəti addımlar
 
-- **Giriş:** backend artıq hazırdır (`X-Client: mobile`, Bearer token). Tətbiqə giriş ekranı və `expo-secure-store` lazımdır.
 - **Onlayn rejim:** rəqib axtarışı, otaq kodu, dəvətlər (saytın Socket.io serveri ilə).
 - **Oyunlar:** saytdakı oyunları bir-bir tətbiqə köçürmək.
