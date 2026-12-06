@@ -2,8 +2,7 @@ import type { ImageSourcePropType } from "react-native";
 
 /**
  * The 15 games, copied from the site (futgrid_app/src/lib/games/catalog.js) with the same
- * titles, texts and cover images. Games are not playable in the app yet: a game page opens
- * the same game on futgrid.az until it is ported.
+ * titles, texts and cover images. PLAY_ROUTES lists the ones that already run in the app.
  */
 export type GameMode = "solo" | "duo";
 
@@ -66,10 +65,10 @@ export const GAMES: Game[] = [
     key: "wordle",
     title: "Futbol Wordle",
     genre: "Söz oyunu",
-    description: "Günün futbolçusunun soyadını 6 cəhddə tap. Hərflər yaşıl, sarı və ya boz yanır. Hər gün yeni söz, hamı eyni sözü axtarır.",
+    description: "Futbolçunun soyadını 6 cəhddə tap. Hərflər yaşıl, sarı və ya boz yanır. Günün sözünü hamı birlikdə axtarır, reytinqli rejimdə isə sözləri ardıcıl tapıb reytinq qazanırsan.",
     image: require("../assets/images/game5.webp"),
     href: "/oyunlar/futbol-wordle",
-    tags: ["Tək oyunçu", "Günün oyunçusu", "3 çətinlik"],
+    tags: ["Tək oyunçu", "Günün oyunçusu", "Reytinqli"],
     modes: ["solo"],
   },
   {

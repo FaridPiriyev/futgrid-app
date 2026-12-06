@@ -73,6 +73,13 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   return data as T;
 }
 
+/** Player photos, club logos and flags in the game data are paths on the site's image host. */
+export const IMAGE_ORIGIN = "https://futgrid.az";
+export function imageUrl(path: string | null | undefined): string | null {
+  if (!path) return null;
+  return path.startsWith("/") ? `${IMAGE_ORIGIN}${path}` : path;
+}
+
 /** Avatars may come as "/media/…" from the server. */
 export function mediaUrl(url: string | null | undefined): string | null {
   if (!url) return null;

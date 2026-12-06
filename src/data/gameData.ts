@@ -1,0 +1,163 @@
+import { File, Paths } from "expo-file-system";
+import { useCallback, useEffect, useState } from "react";
+import { Platform } from "react-native";
+import { createGameData, norm, type GameData, type RawGameData } from "../core";
+import { API_URL } from "../api";
+
+/**
+ * The players, clubs and countries the games are built from: GET /v1/game-data, the same data
+ * the server builds ranked puzzles from (so the app and the server pick the same word).
+ *
+ * Downloaded once (~1.4 MB), kept on the phone, and checked again with If-None-Match when the
+ * app opens and before a new ranked game if the last check was a while ago. The browser preview
+ * has no file system, so it keeps the data in memory only.
+ */
+
+type Meta = { version: string; etag: string; checkedAt: number };
+type Bundle = RawGameData & { version: string };
+
+const CHECK_EVERY_MS = 15 * 60 * 1000;
+const web = Platform.OS === "web";
+const dataFile = () => new File(Paths.document, "game-data.json");
+const metaFile = () => new File(Paths.document, "game-data.meta.json");
+
+let current: { data: GameData; meta: Meta } | null = null;
+let pending: Promise<GameData> | null = null;
+
+/** Accented names must fold the same way as on the server (Müller → muller), or the words differ. */
+export function normWorks(): boolean {
+  return norm("Müller Ødegaard Çalhanoğlu Şəhriyar") === "muller odegaard calhanoglu sehriyar";
+}
+
+async function readLocal(): Promise<{ bundle: Bundle; meta: Meta } | null> {
+  if (web) return null;
+  try {
+    const metaF = metaFile();
+    const dataF = dataFile();
+    if (!metaF.exists || !dataF.exists) return null;
+    const meta = JSON.parse(await metaF.text()) as Meta;
+    const bundle = JSON.parse(await dataF.text()) as Bundle;
+    return bundle?.players?.length ? { bundle, meta } : null;
+  } catch {
+    return null;
+  }
+}
+
+function save(file: File, content: string) {
+  if (!file.exists) file.create();
+  file.write(content);
+}
+
+function writeLocal(text: string | null, meta: Meta) {
+  if (web) return;
+  try {
+    if (text !== null) save(dataFile(), text);
+    save(metaFile(), JSON.stringify(meta));
+  } catch {
+    // Not saved: it is downloaded again next time.
+  }
+}
+
+/** 304 → null (what we have is current); 200 → the new bundle. */
+async function download(etag: string | null): Promise<{ text: string; meta: Meta } | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 60_000);
+  try {
+    const res = await fetch(`${API_URL}/game-data`, {
+      headers: { Accept: "application/json", "X-Client": "mobile", ...(etag ? { "If-None-Match": etag } : {}) },
+      signal: controller.signal,
+    });
+    if (res.status === 304) return null;
+    if (!res.ok) throw new Error(`HTTP_${res.status}`);
+    const text = await res.text();
+    const version = (JSON.parse(text.slice(0, 64).replace(/,.*$/, "}")) as { version?: string }).version ?? "";
+    return { text, meta: { version, etag: res.headers.get("ETag") ?? `"${version}"`, checkedAt: Date.now() } };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function accept(bundle: Bundle, meta: Meta): GameData {
+  const data = createGameData(bundle);
+  current = { data, meta };
+  return data;
+}
+
+async function load(): Promise<GameData> {
+  const local = await readLocal();
+  try {
+    const fresh = await download(local?.meta.etag ?? null);
+    if (fresh) {
+      writeLocal(fresh.text, fresh.meta);
+      return accept(JSON.parse(fresh.text) as Bundle, fresh.meta);
+    }
+    if (local) {
+      const meta = { ...local.meta, checkedAt: Date.now() };
+      writeLocal(null, meta);
+      return accept(local.bundle, meta);
+    }
+  } catch (error) {
+    // Offline: play with what is on the phone. Ranked games still need the server.
+    if (local) return accept(local.bundle, local.meta);
+    throw error;
+  }
+  throw new Error("NO_DATA");
+}
+
+/** The data, downloading it the first time. One download at a time. */
+export function loadGameData(): Promise<GameData> {
+  if (current) return Promise.resolve(current.data);
+  pending ??= load().finally(() => {
+    pending = null;
+  });
+  return pending;
+}
+
+/**
+ * Before a ranked game: if the last check was long ago, ask the server whether the data has
+ * changed (a deploy can change it), so the puzzle built from the seed is the server's puzzle.
+ */
+export async function freshGameData(): Promise<GameData> {
+  const data = await loadGameData();
+  if (!current || Date.now() - current.meta.checkedAt < CHECK_EVERY_MS) return data;
+  try {
+    const fresh = await download(current.meta.etag);
+    if (!fresh) {
+      current.meta = { ...current.meta, checkedAt: Date.now() };
+      writeLocal(null, current.meta);
+      return current.data;
+    }
+    writeLocal(fresh.text, fresh.meta);
+    return accept(JSON.parse(fresh.text) as Bundle, fresh.meta);
+  } catch {
+    return data;
+  }
+}
+
+export type GameDataState =
+  | { status: "loading"; data: null; first: boolean }
+  | { status: "ready"; data: GameData }
+  | { status: "error"; data: null; retry: () => void };
+
+/** For screens: the data, or "loading" (first: the very first download, it takes longer). */
+export function useGameData(): GameDataState {
+  const [state, setState] = useState<GameDataState>(() =>
+    current ? { status: "ready", data: current.data } : { status: "loading", data: null, first: true },
+  );
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
+
+  useEffect(() => {
+    if (current && attempt === 0) return;
+    let alive = true;
+    setState({ status: "loading", data: null, first: !current });
+    loadGameData()
+      .then((data) => alive && setState({ status: "ready", data }))
+      .catch(() => alive && setState({ status: "error", data: null, retry }));
+    return () => {
+      alive = false;
+    };
+  }, [attempt, retry]);
+
+  return state;
+}
