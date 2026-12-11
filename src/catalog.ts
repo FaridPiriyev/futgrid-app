@@ -186,7 +186,11 @@ export type PlayRoute =
   | "/play/ikiherf"
   | "/play/sekil"
   | "/play/sual"
-  | "/play/heyet";
+  | "/play/heyet"
+  | "/play/ortaq"
+  | "/play/auksion"
+  | "/play/goat"
+  | "/play/ultimate";
 
 export const PLAY_ROUTES: Partial<Record<string, PlayRoute>> = {
   wordle: "/play/wordle",
@@ -200,6 +204,10 @@ export const PLAY_ROUTES: Partial<Record<string, PlayRoute>> = {
   sekil: "/play/sekil",
   sual: "/play/sual",
   heyet: "/play/heyet",
+  ortaq: "/play/ortaq",
+  auksion: "/play/auksion",
+  goat: "/play/goat",
+  ultimate: "/play/ultimate",
 };
 
 /** One line under a playable game on the Oyunlar screen. */
@@ -215,6 +223,10 @@ export const PLAY_NOTES: Partial<Record<string, string>> = {
   sekil: "Şəkil xana-xana açılır, tez tanı",
   sual: "Gizli futbolçunu suallarla tap",
   heyet: "Məşhur oyunların 11-i",
+  ortaq: "Tək və ya dostla, kartlar gizli",
+  auksion: "Bota qarşı və ya dostla hərrac",
+  goat: "128 əfsanə, hər turda biri",
+  ultimate: "Baraban fırlat, 11-i qur",
 };
 
 export const POPULAR = ["x0x", "wordle", "karyera", "yuksek", "ortaq", "auksion", "sekil", "ikiherf"];

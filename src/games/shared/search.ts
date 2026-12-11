@@ -178,7 +178,7 @@ export function findByFullName(data: GameData, text: string): RawPlayer[] {
 const entityNames = new WeakMap<GameData, { e: Entity; name: string }[]>();
 
 /** Clubs and countries for a typed name (the site's searchEntities; countries by Azerbaijani and English name). */
-export function searchEntities(data: GameData, query: string, limit = 8): Entity[] {
+export function searchEntities(data: GameData, query: string, { types = ["club", "country"], limit = 8 }: { types?: string[]; limit?: number } = {}): Entity[] {
   const q = norm(query);
   if (q.length < 2) return [];
   let list = entityNames.get(data);
@@ -196,6 +196,7 @@ export function searchEntities(data: GameData, query: string, limit = 8): Entity
   const words = q.split(" ");
   const hits: { e: Entity; rank: number; size: number }[] = [];
   for (const { e, name } of list) {
+    if (!types.includes(e.type)) continue;
     if (!words.every((w) => name.split(" ").some((t) => t.startsWith(w)) || name.includes(w))) continue;
     hits.push({ e, rank: name === q ? 0 : name.startsWith(q) ? 1 : 2, size: e.ids.size });
   }

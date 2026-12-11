@@ -396,6 +396,8 @@ export function SearchBox<T>({
   resetKey,
   shake,
   disabled,
+  secret,
+  tint,
 }: {
   search: (query: string) => T[];
   keyOf: (item: T) => string | number;
@@ -406,6 +408,10 @@ export function SearchBox<T>({
   /** Changes on a wrong answer: the box shakes. */
   shake?: number;
   disabled?: boolean;
+  /** The letters are hidden (a secret pick while the other player looks away). */
+  secret?: boolean;
+  /** Border colour of the box (whose turn it is). */
+  tint?: string;
 }) {
   const [query, setQuery] = useState("");
   const results = useMemo(() => (disabled ? [] : search(query)), [search, query, disabled]);
@@ -446,7 +452,7 @@ export function SearchBox<T>({
           )}
         </View>
       ) : null}
-      <Animated.View style={[k.input, disabled && { opacity: 0.5 }, { transform: [{ translateX: shift }] }]}>
+      <Animated.View style={[k.input, tint ? { borderColor: tint } : null, disabled && { opacity: 0.5 }, { transform: [{ translateX: shift }] }]}>
         <Search size={19} color={color.faint} />
         <TextInput
           value={query}
@@ -454,6 +460,7 @@ export function SearchBox<T>({
           placeholder={placeholder}
           placeholderTextColor={color.dim}
           editable={!disabled}
+          secureTextEntry={secret}
           autoCorrect={false}
           autoCapitalize="none"
           spellCheck={false}
