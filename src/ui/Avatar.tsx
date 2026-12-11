@@ -20,7 +20,7 @@ export function Avatar({ name, url, size = 40 }: { name: string; url?: string | 
 }
 
 /** Top-right account button: your avatar when signed in, otherwise opens sign-in. */
-export function AccountButton() {
+export function AccountButton({ size = 48 }: { size?: number }) {
   const { status, user } = useAuth();
   const signed = status === "signed" && user;
   return (
@@ -32,14 +32,14 @@ export function AccountButton() {
         tap();
         router.push(signed ? "/profile" : "/auth");
       }}
-      style={({ pressed }) => [s.button, pressed && { opacity: 0.8 }]}
+      style={({ pressed }) => [s.button, { width: size, height: size, borderRadius: Math.round(size / 3) }, pressed && { opacity: 0.8 }]}
     >
       {status === "loading" ? (
         <ActivityIndicator size="small" color={color.soft} />
       ) : signed ? (
-        <Avatar name={user.displayName ?? user.username} url={user.avatarUrl} size={34} />
+        <Avatar name={user.displayName ?? user.username} url={user.avatarUrl} size={size - 8} />
       ) : (
-        <UserRound size={19} color={color.ink} />
+        <UserRound size={Math.round(size * 0.54)} color={color.ink} />
       )}
     </Pressable>
   );
@@ -47,9 +47,6 @@ export function AccountButton() {
 
 const s = StyleSheet.create({
   button: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "rgba(5,6,10,0.55)",
