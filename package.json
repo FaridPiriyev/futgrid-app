@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit",
     "sync-core": "node scripts/sync-core.mjs ../futgrid",
     "game-data": "node scripts/fetch-game-data.mjs",
-    "test": "node --test --experimental-strip-types --import ./scripts/test-resolve.mjs src/lib/text.test.ts src/games/wordle/logic.test.ts src/games/higherLower/logic.test.ts src/games/career/logic.test.ts"
+    "test": "node --test --experimental-strip-types --import ./scripts/test-resolve.mjs src/lib/text.test.ts src/games/wordle/logic.test.ts src/games/higherLower/logic.test.ts src/games/career/logic.test.ts src/games/x0x/logic.test.ts"
   },
   "dependencies": {
     "expo": "~58.0.0",

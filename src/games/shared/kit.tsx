@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { Check, ChevronLeft, Search, X } from "lucide-react-native";
+import { Check, ChevronLeft, ClipboardList, Search, Timer, Trophy, X } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
@@ -22,7 +22,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { imageUrl } from "../../api";
 import { useAuth } from "../../auth";
-import type { RawClub, RawPlayer } from "../../core";
+import type { Category, Entity, RawClub, RawPlayer } from "../../core";
 import type { GameDataState } from "../../data/gameData";
 import { caps, groupDigits, initial } from "../../lib/text";
 import { color, font } from "../../theme";
@@ -200,6 +200,63 @@ export function ClubLogo({ club, size }: { club: RawClub; size: number }) {
       <Text style={[k.logoText, { fontSize: Math.max(10, size * 0.3) }]} numberOfLines={1}>
         {club.short_name ?? initial(club.name)}
       </Text>
+    </View>
+  );
+}
+
+/** A country flag: flagcdn's PNG (England, Scotland… too), the emoji if it fails. */
+export function Flag({ code, emoji, width }: { code: string; emoji: string; width: number }) {
+  const [failed, setFailed] = useState(false);
+  const height = Math.round(width * 0.68);
+  if (failed) {
+    return (
+      <View style={{ width, height, alignItems: "center", justifyContent: "center" }}>
+        <Text style={{ fontSize: height * 0.9 }}>{emoji || "🏳️"}</Text>
+      </View>
+    );
+  }
+  return (
+    <Image
+      source={{ uri: `https://flagcdn.com/w160/${code.toLowerCase()}.png` }}
+      onError={() => setFailed(true)}
+      style={{ width, height, borderRadius: 4, backgroundColor: "#1b2336" }}
+      resizeMode="cover"
+      accessibilityIgnoresInvertColors
+    />
+  );
+}
+
+/** The picture of a category: club crest, flag, trophy or coach photo. */
+export function CategoryMark({ cat, size, emoji }: { cat: Category | Entity; size: number; emoji?: string }) {
+  const [failed, setFailed] = useState(false);
+  if (cat.type === "club" && cat.club) return <ClubLogo club={cat.club} size={size} />;
+  if (cat.type === "country" && cat.code) return <Flag code={cat.code} emoji={emoji ?? ""} width={size * 1.25} />;
+  if (cat.type === "trophy") {
+    const uri = imageUrl((cat as Category).image ?? null);
+    return (
+      <View style={{ width: size, height: size }}>
+        {uri && !failed ? (
+          <Image source={{ uri }} onError={() => setFailed(true)} style={[k.trophy, { width: size, height: size }]} resizeMode="contain" />
+        ) : (
+          <View style={[k.trophy, { width: size, height: size, alignItems: "center", justifyContent: "center" }]}>
+            <Trophy size={size * 0.6} color="#b8860b" />
+          </View>
+        )}
+        {((cat as Category).min ?? 1) > 1 ? (
+          <View style={k.trophyMin}>
+            <Text style={k.trophyMinText}>{(cat as Category).min}+</Text>
+          </View>
+        ) : null}
+      </View>
+    );
+  }
+  const uri = imageUrl((cat as Category).photo ?? null);
+  if (uri && !failed) {
+    return <Image source={{ uri }} onError={() => setFailed(true)} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: "#1b2336" }} />;
+  }
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: "rgba(167,139,250,0.15)", alignItems: "center", justifyContent: "center" }}>
+      <ClipboardList size={size * 0.5} color="#c4b5fd" />
     </View>
   );
 }
@@ -421,6 +478,8 @@ export type Section<K> = {
   onChange: (value: K) => void;
 };
 
+export type Toggle = { label: string; sub: string; value: boolean; onChange: (v: boolean) => void };
+
 export function SetupScreen({
   title,
   image,
@@ -428,9 +487,13 @@ export function SetupScreen({
   record,
   sections,
   toggle,
+  toggles,
+  top,
+  bottom,
   hint,
   dataState,
   onStart,
+  onBack,
 }: {
   title: string;
   image: ImageSourcePropType;
@@ -439,16 +502,23 @@ export function SetupScreen({
   // Sections differ in key type; the screen only passes keys back.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   sections: Section<any>[];
-  toggle?: { label: string; sub: string; value: boolean; onChange: (v: boolean) => void };
+  toggle?: Toggle;
+  toggles?: Toggle[];
+  /** Above the choices (player names). */
+  top?: ReactNode;
+  /** Under the choices (categories). */
+  bottom?: ReactNode;
   hint: string;
   dataState: GameDataState;
   onStart: () => void;
+  onBack?: () => void;
 }) {
   const insets = useSafeAreaInsets();
   const ready = dataState.status === "ready";
+  const allToggles = [...(toggle ? [toggle] : []), ...(toggles ?? [])];
   return (
     <View style={k.screen}>
-      <GameHeader title={title} />
+      <GameHeader title={title} onBack={onBack} />
       <ScrollView contentContainerStyle={k.setupBody} showsVerticalScrollIndicator={false}>
         <View style={k.hero}>
           <Image source={image} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityIgnoresInvertColors />
@@ -463,6 +533,8 @@ export function SetupScreen({
             ) : null}
           </View>
         </View>
+
+        {top}
 
         {sections.map((section) => (
           <View key={section.label}>
@@ -490,8 +562,11 @@ export function SetupScreen({
           </View>
         ))}
 
-        {toggle ? (
+        {bottom}
+
+        {allToggles.map((toggle) => (
           <Pressable
+            key={toggle.label}
             accessibilityRole="switch"
             accessibilityState={{ checked: toggle.value }}
             onPress={() => {
@@ -502,7 +577,7 @@ export function SetupScreen({
           >
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={k.optionTitle}>{toggle.label}</Text>
-              <Text style={k.optionSub}>{toggle.sub}</Text>
+              <Text style={[k.optionSub, { textAlign: "left" }]}>{toggle.sub}</Text>
             </View>
             <Switch
               value={toggle.value}
@@ -515,7 +590,7 @@ export function SetupScreen({
               ios_backgroundColor="#2a3246"
             />
           </Pressable>
-        ) : null}
+        ))}
       </ScrollView>
 
       <View style={[k.footer, { paddingBottom: insets.bottom + 16 }]}>
@@ -541,6 +616,193 @@ export function SetupScreen({
       </View>
     </View>
   );
+}
+
+// ---- modes, names, chips --------------------------------------------------------------------------------
+export type Mode<K> = { key: K; title: string; text: string; icon: ReactNode };
+
+/** The first screen of a game with several ways to play ("Tək oyunçu", "Eyni ekran"). */
+export function ModeScreen<K extends string>({
+  title,
+  image,
+  line,
+  modes,
+  onPick,
+}: {
+  title: string;
+  image: ImageSourcePropType;
+  line: string;
+  modes: Mode<K>[];
+  onPick: (key: K) => void;
+}) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={k.screen}>
+      <GameHeader title={title} />
+      <ScrollView contentContainerStyle={[k.setupBody, { paddingBottom: insets.bottom + 24 }]} showsVerticalScrollIndicator={false}>
+        <View style={k.hero}>
+          <Image source={image} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityIgnoresInvertColors />
+          <View style={k.heroShade} />
+          <View style={k.heroText}>
+            <Text style={k.heroLine}>{line}</Text>
+          </View>
+        </View>
+        <Text style={k.label}>{caps("Rejim seç")}</Text>
+        <View style={{ gap: 10 }}>
+          {modes.map((mode) => (
+            <Pressable
+              key={mode.key}
+              accessibilityRole="button"
+              accessibilityLabel={mode.title}
+              onPress={() => {
+                tap();
+                onPick(mode.key);
+              }}
+              style={({ pressed }) => [k.mode, pressed && k.pressed]}
+            >
+              <View style={k.modeIcon}>{mode.icon}</View>
+              <View style={{ flex: 1, gap: 3 }}>
+                <Text style={k.modeTitle}>{mode.title}</Text>
+                <Text style={k.modeText}>{mode.text}</Text>
+              </View>
+              <ChevronLeft size={20} color={color.faint} style={{ transform: [{ rotate: "180deg" }] }} />
+            </Pressable>
+          ))}
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+/** Player name fields for a same-phone game ("Oyunçu 1", "Oyunçu 2"). */
+export function NameFields({
+  names,
+  onChange,
+  tints,
+}: {
+  names: string[];
+  onChange: (index: number, value: string) => void;
+  tints: string[];
+}) {
+  return (
+    <View>
+      <Text style={k.label}>{caps(names.length > 1 ? "Oyunçular" : "Adın")}</Text>
+      <View style={{ gap: 8 }}>
+        {names.map((value, i) => (
+          <View key={i} style={[k.nameField, { borderColor: tints[i] }]}>
+            <View style={[k.nameBadge, { backgroundColor: tints[i] }]}>
+              <Text style={k.nameBadgeText}>{i + 1}</Text>
+            </View>
+            <TextInput
+              value={value}
+              onChangeText={(v) => onChange(i, v)}
+              placeholder={`Oyunçu ${i + 1}`}
+              placeholderTextColor={color.dim}
+              maxLength={16}
+              autoCorrect={false}
+              style={k.nameInput}
+              accessibilityLabel={`Oyunçu ${i + 1}`}
+            />
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** Several on/off chips in a row ("Kateqoriyalar"). */
+export function ChipToggles<K extends string>({
+  label,
+  items,
+  value,
+  onToggle,
+}: {
+  label: string;
+  items: { key: K; label: string; locked?: boolean }[];
+  value: Record<K, boolean>;
+  onToggle: (key: K) => void;
+}) {
+  return (
+    <View>
+      <Text style={k.label}>{caps(label)}</Text>
+      <View style={k.chips}>
+        {items.map((item) => {
+          const on = value[item.key];
+          return (
+            <Pressable
+              key={item.key}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: on, disabled: item.locked }}
+              disabled={item.locked}
+              onPress={() => {
+                tap();
+                onToggle(item.key);
+              }}
+              style={[k.chip, on && k.chipOn, item.locked && { opacity: 0.75 }]}
+            >
+              {on ? <Check size={14} color={color.ink} strokeWidth={3} /> : null}
+              <Text style={[k.chipText, on && { color: color.ink }]}>{item.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+/** Time left: "0:42" with a bar; red in the last seconds; a "−3" floats up after a penalty. */
+export function TimerBar({ left, total, penalty, danger = 10 }: { left: number; total: number; penalty?: number; danger?: number }) {
+  const urgent = left <= danger;
+  const rise = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (!penalty) return;
+    rise.setValue(0);
+    Animated.timing(rise, { toValue: 1, duration: 900, useNativeDriver: true }).start();
+  }, [penalty, rise]);
+  return (
+    <View style={{ gap: 6 }}>
+      <View style={k.timerRow}>
+        <Timer size={17} color={urgent ? color.bad : color.accentHi} />
+        <Text style={[k.timerNum, urgent && { color: color.bad }]}>
+          {Math.floor(Math.max(0, left) / 60)}:{String(Math.max(0, left) % 60).padStart(2, "0")}
+        </Text>
+        {penalty ? (
+          <Animated.Text
+            style={[
+              k.penalty,
+              { opacity: rise.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 1, 0] }), transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [6, -14] }) }] },
+            ]}
+          >
+            −3
+          </Animated.Text>
+        ) : null}
+      </View>
+      <View style={k.track}>
+        <View style={[k.trackFill, { width: `${Math.max(0, Math.min(1, left / Math.max(1, total))) * 100}%` }, urgent && { backgroundColor: color.bad }]} />
+      </View>
+    </View>
+  );
+}
+
+/** Counts down once a second while `running`; `onEnd` when it reaches 0. */
+export function useCountdown(seconds: number, resetKey: unknown, running: boolean, onEnd: () => void) {
+  const [left, setLeft] = useState(seconds);
+  const end = useRef(onEnd);
+  end.current = onEnd;
+  useEffect(() => setLeft(seconds), [seconds, resetKey]);
+  useEffect(() => {
+    if (!running || !seconds) return;
+    if (left <= 0) {
+      end.current();
+      return;
+    }
+    const t = setTimeout(() => {
+      setLeft((n) => n - 1);
+      if (left <= 6 && left > 1) tap();
+    }, 1000);
+    return () => clearTimeout(t);
+  }, [left, running, seconds]);
+  return [left, setLeft] as const;
 }
 
 // ---- result sheet -------------------------------------------------------------------------------------
@@ -613,6 +875,7 @@ export function ResultSheet({
   children,
   note,
   againLabel = "YENİDƏN OYNA",
+  settingsLabel = "PARAMETRLƏR",
   onAgain,
   onSettings,
 }: {
@@ -623,6 +886,7 @@ export function ResultSheet({
   children?: ReactNode;
   note: ReactNode;
   againLabel?: string;
+  settingsLabel?: string;
   onAgain: () => void;
   onSettings: () => void;
 }) {
@@ -666,7 +930,7 @@ export function ResultSheet({
             }}
             style={({ pressed }) => [k.btn, k.btnGhost, pressed && k.pressed]}
           >
-            <Text style={k.btnText}>PARAMETRLƏR</Text>
+            <Text style={k.btnText}>{settingsLabel}</Text>
           </Pressable>
         </View>
       </Animated.View>
@@ -863,6 +1127,65 @@ export const k = StyleSheet.create({
   btnPrimary: { backgroundColor: color.accent },
   btnGhost: { borderWidth: 1, borderColor: color.lineStrong },
   btnText: { fontFamily: font.displayHeavy, fontSize: 17, color: color.ink },
+
+  trophy: { borderRadius: 8, backgroundColor: "#ffffff", padding: 3 },
+  trophyMin: {
+    position: "absolute",
+    top: -6,
+    right: -8,
+    minWidth: 22,
+    height: 20,
+    paddingHorizontal: 4,
+    borderRadius: 10,
+    backgroundColor: "#ffffff",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  trophyMinText: { fontFamily: font.displayHeavy, fontSize: 11, color: "#000" },
+  mode: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    padding: 16,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.08)",
+    backgroundColor: "#0e1320",
+  },
+  modeIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: "rgba(61,107,255,0.12)", alignItems: "center", justifyContent: "center" },
+  modeTitle: { fontFamily: font.displayHeavy, fontSize: 20, color: color.ink },
+  modeText: { fontFamily: font.body, fontSize: 13, lineHeight: 18, color: color.muted },
+  nameField: { flexDirection: "row", alignItems: "center", height: 50, borderRadius: 14, borderWidth: 1.5, overflow: "hidden", backgroundColor: "#0e1320" },
+  nameBadge: { width: 46, alignSelf: "stretch", alignItems: "center", justifyContent: "center" },
+  nameBadgeText: { fontFamily: font.displayHeavy, fontSize: 18, color: color.ink },
+  nameInput: {
+    flex: 1,
+    height: "100%",
+    paddingHorizontal: 14,
+    fontFamily: font.bodyMedium,
+    fontSize: 16,
+    color: color.ink,
+    ...(Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : null),
+  },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    height: 40,
+    paddingHorizontal: 14,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    backgroundColor: "#0e1320",
+  },
+  chipOn: { backgroundColor: color.accent, borderColor: color.accent },
+  chipText: { fontFamily: font.display, fontSize: 15, color: color.muted },
+  timerRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  timerNum: { fontFamily: font.num, fontSize: 22, color: color.ink },
+  penalty: { fontFamily: font.displayHeavy, fontSize: 15, color: color.bad, marginLeft: 4 },
+  track: { height: 5, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.08)", overflow: "hidden" },
+  trackFill: { height: "100%", borderRadius: 3, backgroundColor: color.accent },
 
   barButton: { height: 54, borderRadius: 16, backgroundColor: color.accent, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   barButtonText: { fontFamily: font.displayHeavy, fontSize: 18, color: color.ink },

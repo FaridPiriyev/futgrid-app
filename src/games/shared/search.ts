@@ -81,3 +81,94 @@ export function searchClubs(data: GameData, query: string, limit = 8): RawClub[]
 /** "1987 · FW · AR" under a name in the search list. */
 export const playerMeta = (p: RawPlayer): string =>
   [p.birth_date?.slice(0, 4) ?? null, p.position, p.nationality_code].filter(Boolean).join(" · ");
+
+// ---- typed names (no suggestions): İki hərf ---------------------------------------------------------
+type NameMaps = { full: Map<string, RawPlayer[]>; surnames: Map<string, RawPlayer[]> };
+const nameMaps = new WeakMap<GameData, NameMaps>();
+
+function namesOf(data: GameData): NameMaps {
+  const known = nameMaps.get(data);
+  if (known) return known;
+  const { players } = indexOf(data);
+  const full = new Map<string, RawPlayer[]>();
+  const surnames = new Map<string, RawPlayer[]>();
+  const add = (map: Map<string, RawPlayer[]>, key: string, p: RawPlayer, min = 1) => {
+    if (!key || key.length < min) return;
+    const list = map.get(key);
+    if (!list) map.set(key, [p]);
+    else if (!list.includes(p)) list.push(p);
+  };
+  for (const p of data.players) {
+    const idx = players.get(p.id)!;
+    for (const name of [idx.name, ...idx.aka]) {
+      add(full, name, p);
+      const t = name.split(" ");
+      if (t.length > 2) add(full, `${t[0]} ${t[t.length - 1]}`, p);
+    }
+  }
+  // Surnames ("messi", "de bruyne"), so a player can be named without the first name.
+  for (const p of data.players) {
+    const idx = players.get(p.id)!;
+    for (const name of [idx.name, ...idx.aka]) {
+      const t = name.split(" ");
+      if (t.length < 2) continue;
+      add(surnames, t[t.length - 1]!, p, 3);
+      if (t.length > 2) add(surnames, t.slice(-2).join(" "), p, 3);
+    }
+  }
+  const maps = { full, surnames };
+  nameMaps.set(data, maps);
+  return maps;
+}
+
+function editDistance(a: string, b: string, max: number): number {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    let best = i;
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(prev[j]! + 1, cur[j - 1]! + 1, prev[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (cur[j]! < best) best = cur[j]!;
+    }
+    if (best > max) return max + 1;
+    prev = cur;
+  }
+  return prev[b.length]!;
+}
+
+function fuzzyHits(map: Map<string, RawPlayer[]>, q: string, max: number): RawPlayer[] {
+  let best = max + 1;
+  let hits: RawPlayer[] = [];
+  const words = q.split(" ").length;
+  for (const [key, list] of map) {
+    if (key.split(" ").length !== words) continue;
+    const d = editDistance(q, key, Math.min(max, best));
+    if (d < best) {
+      best = d;
+      hits = [...list];
+    } else if (d === best && d <= max) hits.push(...list);
+  }
+  return best <= max ? hits : [];
+}
+
+const marketValue = (p: RawPlayer) => Math.max(p.market_value?.amount_eur ?? 0, p.market_value?.highest_eur ?? 0);
+
+/**
+ * Players for a typed name: the full name, a known short name, or just the surname ("Messi").
+ * Full names win over surnames; small typos are forgiven; most valuable first (the site's
+ * findByFullName).
+ */
+export function findByFullName(data: GameData, text: string): RawPlayer[] {
+  const q = norm(text);
+  if (q.length < 3) return [];
+  const byValue = (list: RawPlayer[]) => [...new Set(list)].sort((a, b) => marketValue(b) - marketValue(a));
+  const { full, surnames } = namesOf(data);
+  const exact = full.get(q) ?? [];
+  const bySurname = surnames.get(q) ?? [];
+  if (exact.length || bySurname.length) return [...new Set([...byValue(exact), ...byValue(bySurname)])];
+  const max = q.length >= 12 ? 2 : q.length >= 6 ? 1 : 0;
+  if (!max) return [];
+  const hits = fuzzyHits(full, q, max);
+  return byValue(hits.length ? hits : fuzzyHits(surnames, q, max));
+}

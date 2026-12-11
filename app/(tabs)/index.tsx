@@ -331,11 +331,11 @@ function YourDay({ half }: { half: number }) {
 
         <Pressable
           accessibilityRole="button"
-          onPress={go(() => router.push({ pathname: "/game/[key]", params: { key: "x0x" } }))}
+          onPress={go(() => router.push("/play/x0x"))}
           style={({ pressed }) => [s.tile, { width: half }, pressed && s.pressed]}
         >
-          <Text style={s.small}>Süni intellektlə</Text>
-          <Text style={s.tileTitle}>Botla X0X</Text>
+          <Text style={s.small}>Günün cədvəli</Text>
+          <Text style={s.tileTitle}>Futbol X0X</Text>
           <Text style={[s.small, { color: color.accentHi }]}>İndi başla →</Text>
         </Pressable>
       </View>
