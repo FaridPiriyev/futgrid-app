@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { Play, Search } from "lucide-react-native";
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { GAMES, PLAY_ROUTES, findGame, type Game } from "../../src/catalog";
+import { GAMES, PLAY_NOTES, PLAY_ROUTES, findGame, type Game } from "../../src/catalog";
 import { color, font, radius } from "../../src/theme";
 import { TAB_BAR_SPACE, tap } from "../../src/ui/kit";
 
@@ -73,7 +73,7 @@ export default function Games() {
                 {game.title}
               </Text>
               <Text style={s.readyText} numberOfLines={2}>
-                {game.key === "wordle" ? "Günün sözü və reytinqli rejim" : game.genre}
+                {PLAY_NOTES[game.key] ?? game.genre}
               </Text>
             </View>
             <View style={s.playButton}>

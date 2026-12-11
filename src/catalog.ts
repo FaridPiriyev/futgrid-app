@@ -175,8 +175,15 @@ export const GAMES: Game[] = [
 
 /** Order of the "Populyar oyunlar" row on the home screen. */
 /** Games that already run inside the app, and the screen that plays them. */
-export const PLAY_ROUTES: Partial<Record<string, "/play/wordle">> = {
+export const PLAY_ROUTES: Partial<Record<string, "/play/wordle" | "/play/yuksek">> = {
   wordle: "/play/wordle",
+  yuksek: "/play/yuksek",
+};
+
+/** One line under a playable game on the Oyunlar screen. */
+export const PLAY_NOTES: Partial<Record<string, string>> = {
+  wordle: "Günün sözü və reytinqli rejim",
+  yuksek: "Reytinqli seriya və rəqəmlə rejimi",
 };
 
 export const POPULAR = ["x0x", "wordle", "karyera", "yuksek", "ortaq", "auksion", "sekil", "ikiherf"];

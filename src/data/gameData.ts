@@ -52,7 +52,9 @@ async function readShipped(): Promise<Local | null> {
     await asset.downloadAsync();
     const uri = asset.localUri ?? asset.uri;
     const buffer = web ? await (await fetch(uri)).arrayBuffer() : await new File(uri).arrayBuffer();
-    const text = strFromU8(gunzipSync(new Uint8Array(buffer)));
+    const bytes = new Uint8Array(buffer);
+    // A server that sends the file with Content-Encoding: gzip has it unpacked already.
+    const text = strFromU8(bytes[0] === 0x1f && bytes[1] === 0x8b ? gunzipSync(bytes) : bytes);
     const bundle = JSON.parse(text) as Bundle;
     if (!bundle?.players?.length) return null;
     const version = versionOf(text);

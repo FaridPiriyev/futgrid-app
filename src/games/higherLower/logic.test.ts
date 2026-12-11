@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
 import { buildPuzzle, createGameData, seeded, verifyAnswer, type RawPlayer } from "../../core";
 import {
@@ -51,7 +52,7 @@ test("line mode keeps the newest 40 after 60", () => {
 });
 
 // The game data shipped in the app.
-const raw = JSON.parse(gunzipSync(readFileSync(new URL("../../../assets/data/game-data.json.gz", import.meta.url))).toString());
+const raw = JSON.parse(gunzipSync(readFileSync(fileURLToPath(new URL("../../../assets/data/game-data.json.gz", import.meta.url).href))).toString());
 const data = createGameData(raw);
 
 test("pools and pairs come from players with a value", () => {
