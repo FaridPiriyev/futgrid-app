@@ -5,12 +5,19 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider } from "../src/auth";
+import { loadGameData } from "../src/data/gameData";
 import { color, fontFiles } from "../src/theme";
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
   const [loaded, error] = useFonts(fontFiles);
+
+  // Unpack the game data shortly after start, so a game opens at once later.
+  useEffect(() => {
+    const timer = setTimeout(() => void loadGameData().catch(() => {}), 1500);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     if (loaded || error) void SplashScreen.hideAsync().catch(() => {});

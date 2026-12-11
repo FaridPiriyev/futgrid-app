@@ -96,7 +96,7 @@ function writeLocal(text: string | null, meta: Meta) {
 /** 304 → null (what we have is current); 200 → the new bundle. */
 async function download(etag: string | null): Promise<{ text: string; meta: Meta } | null> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 60_000);
+  const timer = setTimeout(() => controller.abort(), etag ? 15_000 : 60_000);
   try {
     const res = await fetch(`${API_URL}/game-data`, {
       headers: { Accept: "application/json", "X-Client": "mobile", ...(etag ? { "If-None-Match": etag } : {}) },
@@ -118,26 +118,39 @@ function accept(bundle: Bundle, meta: Meta): GameData {
   return data;
 }
 
-async function load(): Promise<GameData> {
-  const local = (await readLocal()) ?? (await readShipped());
+/**
+ * Asks the server whether the data on the phone is current, without making anyone wait:
+ * the games already play with what is on the phone. A newer bundle replaces it for the next game.
+ */
+async function refresh(local: Local): Promise<void> {
   try {
-    const fresh = await download(local?.meta.etag ?? null);
+    const fresh = await download(local.meta.etag);
     if (fresh) {
       writeLocal(fresh.text, fresh.meta);
-      return accept(JSON.parse(fresh.text) as Bundle, fresh.meta);
+      accept(JSON.parse(fresh.text) as Bundle, fresh.meta);
+      return;
     }
-    if (local) {
-      const meta = { ...local.meta, checkedAt: Date.now() };
-      // The shipped copy is current: keep it as a file so the next launch skips unpacking.
-      writeLocal(local.text ?? null, meta);
-      return accept(local.bundle, meta);
-    }
-  } catch (error) {
-    // Offline: play with what is on the phone. Ranked games still need the server.
-    if (local) return accept(local.bundle, local.meta);
-    throw error;
+    const meta = { ...local.meta, checkedAt: Date.now() };
+    // The shipped copy is current: keep it as a file so the next launch skips unpacking.
+    writeLocal(local.text ?? null, meta);
+    if (current) current.meta = meta;
+  } catch {
+    // Offline or the server is down: keep playing with what is on the phone.
   }
-  throw new Error("NO_DATA");
+}
+
+async function load(): Promise<GameData> {
+  const local = (await readLocal()) ?? (await readShipped());
+  if (local) {
+    const data = accept(local.bundle, local.meta);
+    void refresh(local);
+    return data;
+  }
+  // Nothing on the phone at all (the shipped copy could not be read): wait for the download.
+  const fresh = await download(null);
+  if (!fresh) throw new Error("NO_DATA");
+  writeLocal(fresh.text, fresh.meta);
+  return accept(JSON.parse(fresh.text) as Bundle, fresh.meta);
 }
 
 /** The data, downloading it the first time. One download at a time. */
