@@ -22,12 +22,12 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { imageUrl } from "../../api";
 import { useAuth } from "../../auth";
-import type { Category, Entity, RawClub, RawPlayer } from "../../core";
+import type { Category, Entity, GameData, RawClub, RawPlayer } from "../../core";
 import type { GameDataState } from "../../data/gameData";
 import { caps, groupDigits, initial } from "../../lib/text";
 import { color, font } from "../../theme";
 import { tap } from "../../ui/kit";
-import { photoOf } from "../playerInfo";
+import { POSITION_NAME, photoOf } from "../playerInfo";
 
 /**
  * Pieces the solo games share: header, photos and club logos, the answer search box, the
@@ -257,6 +257,38 @@ export function CategoryMark({ cat, size, emoji }: { cat: Category | Entity; siz
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: "rgba(167,139,250,0.15)", alignItems: "center", justifyContent: "center" }}>
       <ClipboardList size={size * 0.5} color="#c4b5fd" />
+    </View>
+  );
+}
+
+/** The answer after a round: photo, name, country, position, birth year and clubs. */
+export function RevealCard({ data, player, tone }: { data: GameData; player: RawPlayer; tone: string }) {
+  const info = player.nationality_code ? data.countriesByCode.get(player.nationality_code) : undefined;
+  const country = player.nationality_code ? String(info?.name ?? info?.name_en ?? player.nationality_code) : null;
+  const clubs = [...new Set(player.club_history ?? [])]
+    .map((id) => data.clubsById.get(id))
+    .filter((c): c is RawClub => Boolean(c))
+    .slice(0, 8);
+  const meta = [country, player.position ? POSITION_NAME[player.position] : null, player.birth_date?.slice(0, 4)].filter(Boolean).join(" · ");
+  return (
+    <View style={[k.reveal, { borderColor: tone }]}>
+      <Photo player={player} size={72} ring={tone} />
+      <View style={{ flex: 1, gap: 3 }}>
+        <Text style={k.revealName} numberOfLines={2}>
+          {player.name.toUpperCase()}
+        </Text>
+        {meta ? <Text style={k.revealMeta}>{meta}</Text> : null}
+        {clubs.length ? (
+          <View style={k.revealClubs}>
+            {clubs.map((c) => (
+              <View key={c.id} style={k.revealClub}>
+                <ClubLogo club={c} size={14} />
+                <Text style={k.revealClubText}>{c.short_name ?? c.name}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -494,6 +526,8 @@ export function SetupScreen({
   dataState,
   onStart,
   onBack,
+  startDisabled,
+  extraAction,
 }: {
   title: string;
   image: ImageSourcePropType;
@@ -512,9 +546,12 @@ export function SetupScreen({
   dataState: GameDataState;
   onStart: () => void;
   onBack?: () => void;
+  startDisabled?: boolean;
+  /** A second button under BAŞLA ("Oyunu özün seç"). */
+  extraAction?: { title: string; onPress: () => void };
 }) {
   const insets = useSafeAreaInsets();
-  const ready = dataState.status === "ready";
+  const ready = dataState.status === "ready" && !startDisabled;
   const allToggles = [...(toggle ? [toggle] : []), ...(toggles ?? [])];
   return (
     <View style={k.screen}>
@@ -610,9 +647,21 @@ export function SetupScreen({
             }}
             style={({ pressed }) => [k.start, pressed && { opacity: 0.85 }, !ready && { opacity: 0.6 }]}
           >
-            {ready ? <Text style={k.startText}>BAŞLA</Text> : <ActivityIndicator color={color.ink} />}
+            {ready || startDisabled ? <Text style={k.startText}>BAŞLA</Text> : <ActivityIndicator color={color.ink} />}
           </Pressable>
         )}
+        {extraAction ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              tap();
+              extraAction.onPress();
+            }}
+            style={({ pressed }) => [k.start, k.startGhost, { height: 48 }, pressed && { opacity: 0.85 }]}
+          >
+            <Text style={[k.startText, { fontSize: 16 }]}>{caps(extraAction.title)}</Text>
+          </Pressable>
+        ) : null}
       </View>
     </View>
   );
@@ -1128,6 +1177,12 @@ export const k = StyleSheet.create({
   btnGhost: { borderWidth: 1, borderColor: color.lineStrong },
   btnText: { fontFamily: font.displayHeavy, fontSize: 17, color: color.ink },
 
+  reveal: { flexDirection: "row", alignItems: "center", gap: 14, padding: 14, borderRadius: 20, borderWidth: 1.5, backgroundColor: "#0e1320" },
+  revealName: { fontFamily: font.displayHeavy, fontSize: 22, lineHeight: 24, color: color.ink },
+  revealMeta: { fontFamily: font.body, fontSize: 12, color: color.muted },
+  revealClubs: { marginTop: 4, flexDirection: "row", flexWrap: "wrap", gap: 5 },
+  revealClub: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 7, paddingVertical: 3, borderRadius: 999, borderWidth: 1, borderColor: "rgba(255,255,255,0.1)", backgroundColor: "#0a0e18" },
+  revealClubText: { fontFamily: font.displayHeavy, fontSize: 10, color: color.soft },
   trophy: { borderRadius: 8, backgroundColor: "#ffffff", padding: 3 },
   trophyMin: {
     position: "absolute",

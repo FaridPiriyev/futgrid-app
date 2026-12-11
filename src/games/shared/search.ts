@@ -1,4 +1,5 @@
-import { norm, type GameData, type RawClub, type RawPlayer } from "../../core";
+import { entityIndex, norm, type Entity, type GameData, type RawClub, type RawPlayer } from "../../core";
+import { countryLabel } from "./labels";
 
 /**
  * Player and club search for the answer boxes, the same ranking as the site
@@ -171,4 +172,33 @@ export function findByFullName(data: GameData, text: string): RawPlayer[] {
   if (!max) return [];
   const hits = fuzzyHits(full, q, max);
   return byValue(hits.length ? hits : fuzzyHits(surnames, q, max));
+}
+
+// ---- clubs and countries together: 20 sual's "Öz sualın" -------------------------------------------------
+const entityNames = new WeakMap<GameData, { e: Entity; name: string }[]>();
+
+/** Clubs and countries for a typed name (the site's searchEntities; countries by Azerbaijani and English name). */
+export function searchEntities(data: GameData, query: string, limit = 8): Entity[] {
+  const q = norm(query);
+  if (q.length < 2) return [];
+  let list = entityNames.get(data);
+  if (!list) {
+    const { clubs, countries } = entityIndex(data);
+    list = [
+      ...clubs.map((e) => ({ e, name: norm(e.label) })),
+      ...countries.map((e) => {
+        const info = data.countriesByCode.get(e.code ?? "");
+        return { e, name: norm([countryLabel(data, e.code ?? ""), info?.name_en ?? ""].join(" ")) };
+      }),
+    ];
+    entityNames.set(data, list);
+  }
+  const words = q.split(" ");
+  const hits: { e: Entity; rank: number; size: number }[] = [];
+  for (const { e, name } of list) {
+    if (!words.every((w) => name.split(" ").some((t) => t.startsWith(w)) || name.includes(w))) continue;
+    hits.push({ e, rank: name === q ? 0 : name.startsWith(q) ? 1 : 2, size: e.ids.size });
+  }
+  hits.sort((a, b) => a.rank - b.rank || b.size - a.size);
+  return hits.slice(0, limit).map((h) => h.e);
 }
