@@ -1,4 +1,6 @@
+import { Asset } from "expo-asset";
 import { File, Paths } from "expo-file-system";
+import { gunzipSync, strFromU8 } from "fflate";
 import { useCallback, useEffect, useState } from "react";
 import { Platform } from "react-native";
 import { createGameData, norm, type GameData, type RawGameData } from "../core";
@@ -11,9 +13,15 @@ import { API_URL } from "../api";
  * Downloaded once (~1.4 MB), kept on the phone, and checked again with If-None-Match when the
  * app opens and before a new ranked game if the last check was a while ago. The browser preview
  * has no file system, so it keeps the data in memory only.
+ *
+ * A copy also ships inside the app (assets/data/game-data.json.gz, made with
+ * `npm run game-data`). The first launch asks the server with that copy's version, so an
+ * unchanged bundle is not downloaded at all, and with no server or no internet the games still
+ * play from it (practice only: ranked games need the server).
  */
 
 type Meta = { version: string; etag: string; checkedAt: number };
+type Local = { bundle: Bundle; meta: Meta; text?: string };
 type Bundle = RawGameData & { version: string };
 
 const CHECK_EVERY_MS = 15 * 60 * 1000;
@@ -29,7 +37,32 @@ export function normWorks(): boolean {
   return norm("Müller Ødegaard Çalhanoğlu Şəhriyar") === "muller odegaard calhanoglu sehriyar";
 }
 
-async function readLocal(): Promise<{ bundle: Bundle; meta: Meta } | null> {
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const SHIPPED = require("../../assets/data/game-data.json.gz");
+
+/** {"version":"…", …}: the version is the first key, so it is read without parsing everything. */
+function versionOf(text: string): string {
+  return /^\{"version":"([^"]*)"/.exec(text)?.[1] ?? "";
+}
+
+/** The copy shipped inside the app. checkedAt 0: the server is asked about it at once. */
+async function readShipped(): Promise<Local | null> {
+  try {
+    const asset = Asset.fromModule(SHIPPED);
+    await asset.downloadAsync();
+    const uri = asset.localUri ?? asset.uri;
+    const buffer = web ? await (await fetch(uri)).arrayBuffer() : await new File(uri).arrayBuffer();
+    const text = strFromU8(gunzipSync(new Uint8Array(buffer)));
+    const bundle = JSON.parse(text) as Bundle;
+    if (!bundle?.players?.length) return null;
+    const version = versionOf(text);
+    return { bundle, text, meta: { version, etag: `"${version}"`, checkedAt: 0 } };
+  } catch {
+    return null;
+  }
+}
+
+async function readLocal(): Promise<Local | null> {
   if (web) return null;
   try {
     const metaF = metaFile();
@@ -70,7 +103,7 @@ async function download(etag: string | null): Promise<{ text: string; meta: Meta
     if (res.status === 304) return null;
     if (!res.ok) throw new Error(`HTTP_${res.status}`);
     const text = await res.text();
-    const version = (JSON.parse(text.slice(0, 64).replace(/,.*$/, "}")) as { version?: string }).version ?? "";
+    const version = versionOf(text);
     return { text, meta: { version, etag: res.headers.get("ETag") ?? `"${version}"`, checkedAt: Date.now() } };
   } finally {
     clearTimeout(timer);
@@ -84,7 +117,7 @@ function accept(bundle: Bundle, meta: Meta): GameData {
 }
 
 async function load(): Promise<GameData> {
-  const local = await readLocal();
+  const local = (await readLocal()) ?? (await readShipped());
   try {
     const fresh = await download(local?.meta.etag ?? null);
     if (fresh) {
@@ -93,7 +126,8 @@ async function load(): Promise<GameData> {
     }
     if (local) {
       const meta = { ...local.meta, checkedAt: Date.now() };
-      writeLocal(null, meta);
+      // The shipped copy is current: keep it as a file so the next launch skips unpacking.
+      writeLocal(local.text ?? null, meta);
       return accept(local.bundle, meta);
     }
   } catch (error) {
