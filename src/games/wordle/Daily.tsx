@@ -5,13 +5,18 @@ import { ActivityIndicator, Animated, Platform, Pressable, ScrollView, Share, St
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ApiError, request } from "../../api";
 import { useAuth } from "../../auth";
+import { evaluate } from "../../core";
+import { loadGameData } from "../../data/gameData";
+import { getPref, setPref } from "../../lib/prefs";
 import { caps } from "../../lib/text";
 import { color, font, radius } from "../../theme";
 import { Button, buzz, tap } from "../../ui/kit";
 import { Grid, HowToPlay, Keyboard, revealTime, s as board, useTileSize, useWordInput } from "./Board";
 import {
   MAX_TRIES,
+  bakuDateKey,
   clock,
+  offlineDailyWord,
   guessError,
   isSolved,
   keyStates,
@@ -25,7 +30,11 @@ import {
 /**
  * Daily mode: same puzzle as futgrid.az, one surname a day per difficulty. The server checks
  * every guess and keeps the attempt, so a game started on the site continues here and back.
+ * When the server does not answer, the same word is picked on the phone and the game is kept
+ * here only (it does not count on the server).
  */
+
+const offlineKey = (date: string, difficulty: Difficulty) => `wordle:offline:${date}:${difficulty}`;
 
 type Daily = {
   date: string;
@@ -68,6 +77,8 @@ export function DailyWordle({
   const [revealRow, setRevealRow] = useState(-1);
   const [stats, setStats] = useState<Stats | null>(null);
   const [now, setNow] = useState(Date.now());
+  /** The word when playing offline (the server is down). */
+  const [offline, setOffline] = useState<string | null>(null);
   const requestId = useRef(0);
 
   const length = daily?.length ?? 5;
@@ -88,15 +99,43 @@ export function DailyWordle({
         setStats(null);
       }
       try {
-        const data = await playerRequest<Daily>(`/daily/wordle?difficulty=${difficulty}`);
+        const data = await playerRequest<Daily>(`/daily/wordle?difficulty=${difficulty}`, { timeoutMs: 4000 });
         if (id !== requestId.current) return;
         setDaily(data);
         setRows(data.attempt.guesses ?? []);
         setKeyRows(data.attempt.guesses ?? []);
         setAnswer(data.attempt.answer ?? null);
+        setOffline(null);
         setPhase("ready");
       } catch (error) {
         if (id !== requestId.current) return;
+        // Server down or no network: play the same word on the phone.
+        const down = !(error instanceof ApiError) || error.code === "NETWORK" || error.status >= 500;
+        if (down) {
+          try {
+            const date = bakuDateKey();
+            const word = offlineDailyWord(await loadGameData(), difficulty, date);
+            if (id !== requestId.current) return;
+            if (word) {
+              const saved = getPref<Row[]>(offlineKey(date, difficulty), []);
+              const over = isSolved(saved) || saved.length >= MAX_TRIES;
+              setDaily({
+                date,
+                difficulty,
+                length: word.length,
+                attempt: { status: over ? "finished" : "active", solved: isSolved(saved), guesses: saved, attemptsLeft: MAX_TRIES - saved.length },
+              });
+              setRows(saved);
+              setKeyRows(saved);
+              setAnswer(over ? word : null);
+              setOffline(word);
+              setPhase("ready");
+              return;
+            }
+          } catch {
+            // Fall through to the error.
+          }
+        }
         setLoadError(error instanceof ApiError ? error.message : "Oyun yüklənmədi.");
         setPhase("error");
       }
@@ -117,7 +156,7 @@ export function DailyWordle({
   }, [rows, revealRow, revealMs]);
 
   useEffect(() => {
-    if (!finished || !daily) return;
+    if (!finished || !daily || offline) return;
     let alive = true;
     request<Stats>(`/daily/wordle/stats?difficulty=${difficulty}&date=${daily.date}`)
       .then((value) => alive && setStats(value))
@@ -127,7 +166,7 @@ export function DailyWordle({
       alive = false;
       clearInterval(timer);
     };
-  }, [finished, daily, difficulty]);
+  }, [finished, daily, difficulty, offline]);
 
   const submitRef = useRef<(word: string) => void>(() => {});
   const input = useWordInput({
@@ -139,6 +178,19 @@ export function DailyWordle({
 
   submitRef.current = async (word: string) => {
     if (rows.some((row) => row.word === word)) return input.fail("Bu sözü artıq yazmısan");
+    if (offline && daily) {
+      const next = [...rows, { word, marks: evaluate(word, offline) as Mark[] }];
+      setRevealRow(rows.length);
+      setRows(next);
+      input.clear();
+      setPref(offlineKey(daily.date, difficulty), next);
+      const won = word === offline;
+      if (won || next.length >= MAX_TRIES) {
+        setAnswer(offline);
+        setTimeout(() => buzz(won ? "success" : "error"), revealMs);
+      }
+      return;
+    }
     setBusy(true);
     try {
       const result = await playerRequest<GuessResult>("/daily/wordle/guess", {
@@ -188,6 +240,9 @@ export function DailyWordle({
           </View>
         ) : (
           <>
+            {offline ? (
+              <Text style={st.offline}>Server cavab vermir: bugünkü söz telefonda yoxlanır, nəticə yalnız burada saxlanır.</Text>
+            ) : null}
             <Text style={board.caption}>
               Günün futbolçusunun soyadı ·{" "}
               <Text style={{ color: color.ink, fontFamily: font.bodyBold }}>{length} hərf</Text>
@@ -321,6 +376,22 @@ function Result({
     </Animated.View>
   );
 }
+
+const st = StyleSheet.create({
+  offline: {
+    marginBottom: 8,
+    padding: 10,
+    borderRadius: 12,
+    backgroundColor: "rgba(255,194,61,0.08)",
+    borderWidth: 1,
+    borderColor: "rgba(255,194,61,0.3)",
+    fontFamily: font.body,
+    fontSize: 12,
+    lineHeight: 17,
+    color: "#e8d9b0",
+    textAlign: "center",
+  },
+});
 
 const s = StyleSheet.create({
   answer: { fontFamily: font.displayBlack, fontSize: 40, letterSpacing: 4, color: color.gold, marginTop: 4 },

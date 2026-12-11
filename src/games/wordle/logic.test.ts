@@ -42,3 +42,20 @@ test("dates and errors", () => {
   assert.equal(guessError("INVALID_RESULT", ["not_in_dictionary"], ""), "Bu söz futbolçu adları arasında yoxdur");
   assert.equal(guessError("NETWORK", [], "İnternet yoxdur"), "İnternet yoxdur");
 });
+
+test("offline daily word: Baku date and the server's pick", async () => {
+  const { bakuDateKey, offlineDailyWord } = await import("./logic");
+  const { createGameData } = await import("../../core");
+  const { readFileSync } = await import("node:fs");
+  const { gunzipSync } = await import("node:zlib");
+  const { fileURLToPath } = await import("node:url");
+  assert.equal(bakuDateKey(Date.parse("2026-12-11T20:30:00Z")), "2026-12-12");
+  assert.equal(bakuDateKey(Date.parse("2026-12-11T19:30:00Z")), "2026-12-11");
+  const raw = JSON.parse(gunzipSync(readFileSync(fileURLToPath(new URL("../../../assets/data/game-data.json.gz", import.meta.url).href))).toString());
+  const data = createGameData(raw);
+  for (const difficulty of ["easy", "normal", "hard"] as const) {
+    const word = offlineDailyWord(data, difficulty, "2026-12-11");
+    assert.ok(word && /^[a-z]{4,8}$/.test(word), `${difficulty}: ${word}`);
+    assert.equal(offlineDailyWord(data, difficulty, "2026-12-11"), word);
+  }
+});

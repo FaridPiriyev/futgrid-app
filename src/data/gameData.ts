@@ -4,7 +4,7 @@ import { gunzipSync, strFromU8 } from "fflate";
 import { useCallback, useEffect, useState } from "react";
 import { Platform } from "react-native";
 import { createGameData, norm, type GameData, type RawGameData } from "../core";
-import { API_URL } from "../api";
+import { API_URL, markServerDown, markServerUp, serverDown } from "../api";
 
 /**
  * The players, clubs and countries the games are built from: GET /v1/game-data, the same data
@@ -20,7 +20,8 @@ import { API_URL } from "../api";
  * play from it (practice only: ranked games need the server).
  */
 
-type Meta = { version: string; etag: string; checkedAt: number };
+/** shipped: the app copy's asset hash when the file on the phone was unpacked from it. */
+type Meta = { version: string; etag: string; checkedAt: number; shipped?: string };
 type Local = { bundle: Bundle; meta: Meta; text?: string };
 type Bundle = RawGameData & { version: string };
 
@@ -45,6 +46,14 @@ function versionOf(text: string): string {
   return /^\{"version":"([^"]*)"/.exec(text)?.[1] ?? "";
 }
 
+const shippedHash = (): string => {
+  try {
+    return Asset.fromModule(SHIPPED).hash ?? "";
+  } catch {
+    return "";
+  }
+};
+
 /** The copy shipped inside the app. checkedAt 0: the server is asked about it at once. */
 async function readShipped(): Promise<Local | null> {
   try {
@@ -58,7 +67,7 @@ async function readShipped(): Promise<Local | null> {
     const bundle = JSON.parse(text) as Bundle;
     if (!bundle?.players?.length) return null;
     const version = versionOf(text);
-    return { bundle, text, meta: { version, etag: `"${version}"`, checkedAt: 0 } };
+    return { bundle, text, meta: { version, etag: `"${version}"`, checkedAt: 0, shipped: shippedHash() } };
   } catch {
     return null;
   }
@@ -94,14 +103,22 @@ function writeLocal(text: string | null, meta: Meta) {
 }
 
 /** 304 → null (what we have is current); 200 → the new bundle. */
-async function download(etag: string | null): Promise<{ text: string; meta: Meta } | null> {
+async function download(etag: string | null, timeoutMs = etag ? 15_000 : 60_000): Promise<{ text: string; meta: Meta } | null> {
+  if (etag && serverDown()) throw new Error("SERVER_DOWN");
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), etag ? 15_000 : 60_000);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetch(`${API_URL}/game-data`, {
-      headers: { Accept: "application/json", "X-Client": "mobile", ...(etag ? { "If-None-Match": etag } : {}) },
-      signal: controller.signal,
-    });
+    let res: Response;
+    try {
+      res = await fetch(`${API_URL}/game-data`, {
+        headers: { Accept: "application/json", "X-Client": "mobile", ...(etag ? { "If-None-Match": etag } : {}) },
+        signal: controller.signal,
+      });
+    } catch (error) {
+      markServerDown();
+      throw error;
+    }
+    markServerUp();
     if (res.status === 304) return null;
     if (!res.ok) throw new Error(`HTTP_${res.status}`);
     const text = await res.text();
@@ -140,7 +157,20 @@ async function refresh(local: Local): Promise<void> {
 }
 
 async function load(): Promise<GameData> {
-  const local = (await readLocal()) ?? (await readShipped());
+  let local = await readLocal();
+  // Unpacked from an older app copy: the new app's copy is newer.
+  if (local?.meta.shipped && local.meta.shipped !== shippedHash()) local = null;
+  if (!local) {
+    local = await readShipped();
+    // Keep it unpacked on the phone: unpacking 8 MB at every launch made the app slow.
+    const unpacked = local;
+    if (unpacked?.text) {
+      setTimeout(() => {
+        // Not if the server has sent newer data in the meantime.
+        if (current?.meta.version === unpacked.meta.version) writeLocal(unpacked.text ?? null, current.meta);
+      }, 4000);
+    }
+  }
   if (local) {
     const data = accept(local.bundle, local.meta);
     void refresh(local);
@@ -170,7 +200,8 @@ export async function freshGameData(): Promise<GameData> {
   const data = await loadGameData();
   if (!current || Date.now() - current.meta.checkedAt < CHECK_EVERY_MS) return data;
   try {
-    const fresh = await download(current.meta.etag);
+    // Only after the server opened a session, so it is up: a short wait is enough.
+    const fresh = await download(current.meta.etag, 5_000);
     if (!fresh) {
       current.meta = { ...current.meta, checkedAt: Date.now() };
       writeLocal(null, current.meta);

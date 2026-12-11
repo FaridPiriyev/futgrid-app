@@ -448,7 +448,7 @@ export function CompareGame({ data, difficulty, onSettings }: { data: GameData; 
         method: "POST",
         body: { game: "higherLower", mode: "ranked", difficulty, settings: { difficulty, rounds: RANKED_ROUNDS } },
       }),
-      4000,
+      2500,
     );
     let next: CompareState | null = null;
     if (session) {

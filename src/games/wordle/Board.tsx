@@ -356,7 +356,7 @@ export function HowToPlay({ length, ranked }: { length: number; ranked: boolean 
     <View style={s.help}>
       <Text style={s.helpTitle}>{caps("Necə oynanır")}</Text>
       <Text style={s.helpText}>
-        Futbolçunun soyadını 6 cəhddə tap. Hər cəhd {length} hərfli olmalı və futbolçu adları arasında olmalıdır.
+        Futbolçunun soyadını 6 cəhddə tap. Hər cəhd {length} hərfli olmalıdır, istənilən hərfləri yaza bilərsən.
       </Text>
       {sample.map((item) => (
         <View key={item.letter} style={s.helpRow}>

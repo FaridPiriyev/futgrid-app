@@ -31,8 +31,26 @@ type RequestOptions = {
   timeoutMs?: number;
 };
 
+// ---- server down: fail fast ---------------------------------------------------------------------
+/**
+ * When the server does not answer (down, or no network), every call would wait for its timeout
+ * and the screens would hang. After one such failure, calls fail at once for 20 seconds and the
+ * games play offline; the first answer from the server lifts it.
+ */
+const DOWN_FOR_MS = 20_000;
+let downUntil = 0;
+export const serverDown = () => Date.now() < downUntil;
+export const markServerDown = () => {
+  downUntil = Date.now() + DOWN_FOR_MS;
+};
+export const markServerUp = () => {
+  downUntil = 0;
+};
+export const OFFLINE_MESSAGE = "Serverlə əlaqə yoxdur. Bir az sonra yenidən cəhd et.";
+
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = "GET", body, token, guestId, timeoutMs = 12_000 } = options;
+  const { method = "GET", body, token, guestId, timeoutMs = 8_000 } = options;
+  if (serverDown()) throw new ApiError("NETWORK", OFFLINE_MESSAGE);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   let res: Response;
@@ -50,10 +68,12 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
       signal: controller.signal,
     });
   } catch {
-    throw new ApiError("NETWORK", "İnternet bağlantısı yoxdur. Yenidən cəhd et.");
+    markServerDown();
+    throw new ApiError("NETWORK", OFFLINE_MESSAGE);
   } finally {
     clearTimeout(timer);
   }
+  markServerUp();
   const text = await res.text();
   let data: unknown = null;
   try {

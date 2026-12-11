@@ -1,3 +1,5 @@
+import { seedFrom, surnameOf, wordlePool, type GameData } from "../../core";
+
 /**
  * Futbol Wordle, pure rules (no React Native here, so it runs in `npm test`).
  * The daily puzzle lives on the server: it knows the word, checks the dictionary and
@@ -73,8 +75,25 @@ export function clock(ms: number): string {
 /** Server error → short message under the grid. */
 export function guessError(code: string, rules: string[], fallback: string): string {
   if (rules.includes("not_in_dictionary")) return "Bu söz futbolçu adları arasında yoxdur";
+  if (rules.includes("invalid_guess")) return "Sözün bütün hərflərini yaz";
   if (code === "CONFLICT") return "Bu sözü artıq yazmısan";
   if (code === "VALIDATION_FAILED") return "Yalnız latın hərfləri yaz";
   if (code === "NETWORK") return fallback;
   return "Cavab göndərilmədi. Yenidən cəhd et.";
+}
+
+/** "2026-12-11": the day in Baku, as the server keys the daily puzzle (lib/time.ts bakuDateKey). */
+export function bakuDateKey(now = Date.now()): string {
+  return new Date(now + 4 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+/**
+ * The day's word picked the way the server picks it (daily/service.ts buildDaily), so it can be
+ * played while the server is down.
+ */
+export function offlineDailyWord(data: GameData, difficulty: Difficulty, date: string): string | null {
+  const { targets } = wordlePool(data, difficulty);
+  if (!targets.length) return null;
+  const target = targets[seedFrom(`${date}:${difficulty}`) % targets.length];
+  return target ? surnameOf(target) : null;
 }

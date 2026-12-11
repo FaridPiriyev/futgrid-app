@@ -78,7 +78,7 @@ export function useRankedSession(game: string) {
           method: "POST",
           body: { game, mode: "ranked", difficulty, settings },
         }),
-        4000,
+        2500,
       );
     },
     [playerRequest, game],

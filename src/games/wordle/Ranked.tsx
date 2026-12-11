@@ -16,7 +16,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ApiError } from "../../api";
 import { useAuth } from "../../auth";
 import { buildPuzzle, evaluate, wordlePool, type Answer, type GameData, type RawPlayer } from "../../core";
-import { freshGameData, normWorks, useGameData } from "../../data/gameData";
+import { freshGameData, loadGameData, normWorks, useGameData } from "../../data/gameData";
+import { withTimeout } from "../shared/kit";
 import { caps, initial } from "../../lib/text";
 import { color, font, radius } from "../../theme";
 import { Button, buzz } from "../../ui/kit";
@@ -98,27 +99,32 @@ export function RankedWordle({
     setSendError(null);
     answers.current = [];
     try {
-      const data = await freshGameData();
       if (!normWorks()) {
         throw new ApiError("NORM", "Bu telefonda oyun qaydaları düzgün işləmir. Tətbiqi yenilə və ya bizə yaz.");
       }
       let seed: number;
       let sessionId: string | null = null;
       let practice: string | null = null;
-      try {
-        const session = await playerRequest<{ sessionId: string; seed: number }>("/sessions", {
+      // The session first, with a short wait: a server that is down must not hold the game.
+      const session = await withTimeout(
+        playerRequest<{ sessionId: string; seed: number }>("/sessions", {
           method: "POST",
           body: { game: "wordle", mode: "ranked", difficulty, settings: { difficulty } },
-        });
+        }).catch((e: unknown) => (e instanceof ApiError && e.code === "RATE_LIMITED" ? ("limited" as const) : null)),
+        2500,
+      );
+      if (session && session !== "limited") {
         seed = session.seed;
         sessionId = session.sessionId;
-      } catch (e) {
+      } else {
         seed = Math.floor(Math.random() * 4_294_967_296);
         practice =
-          e instanceof ApiError && e.code === "RATE_LIMITED"
+          session === "limited"
             ? "Çox tez-tez oyun başladın. Bu söz reytinqə yazılmayacaq, bir az sonra yenə yazılacaq."
             : "Serverə qoşulmaq olmadı. Bu söz məşqdir, reytinqə yazılmayacaq.";
       }
+      // A ranked word must come from the server's data; a practice word plays with what is here.
+      const data = sessionId ? await freshGameData() : await loadGameData();
       if (id !== startId.current) return;
       const puzzle = buildPuzzle("wordle", data, seed, { difficulty });
       setGame({
@@ -191,7 +197,6 @@ export function RankedWordle({
   submitRef.current = (word: string) => {
     if (!game) return;
     if (rows.some((row) => row.word === word)) return input.fail("Bu sözü artıq yazmısan");
-    if (!game.dict.has(word)) return input.fail("Bu söz futbolçu adları arasında yoxdur");
     const now = Date.now();
     answers.current = [...answers.current, { round: rows.length, guess: word, ms: now - lastAt.current }];
     lastAt.current = now;
