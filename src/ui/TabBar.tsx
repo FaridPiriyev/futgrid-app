@@ -16,16 +16,16 @@ export const TABS: Record<string, { label: string; Icon: LucideIcon }> = {
 type Route = { key: string; name: string };
 type Props = {
   state: { index: number; routes: Route[] };
-  navigation: {
+  emitter: {
     emit: (event: { type: "tabPress"; target: string; canPreventDefault: true }) => { defaultPrevented: boolean };
-    navigate: (name: string) => void;
   };
+  navigateToTab: (routeKey: string) => void;
 };
 
 /**
  * Floating pill tab bar: icon with the label under it, the current tab sits in a darker pill.
  */
-export function TabBar({ state, navigation }: Props) {
+export function TabBar({ state, emitter, navigateToTab }: Props) {
   const insets = useSafeAreaInsets();
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { bottom: Math.max(insets.bottom, 10) + 4 }]}>
@@ -43,10 +43,10 @@ export function TabBar({ state, navigation }: Props) {
               accessibilityState={{ selected: focused }}
               accessibilityLabel={tab.label}
               onPress={() => {
-                const event = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
+                const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
                 if (!focused && !event.defaultPrevented) {
                   tap();
-                  navigation.navigate(route.name);
+                  navigateToTab(route.key);
                 }
               }}
               style={({ pressed }) => [styles.item, focused && styles.itemActive, pressed && !focused && { opacity: 0.7 }]}

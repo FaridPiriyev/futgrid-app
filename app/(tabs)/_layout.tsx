@@ -5,7 +5,7 @@ import { TabBar } from "../../src/ui/TabBar";
 export default function TabsLayout() {
   return (
     <Tabs
-      tabBar={(props) => <TabBar state={props.state} navigation={props.navigation} />}
+      tabBar={(props) => <TabBar state={props.state} emitter={props.emitter} navigateToTab={props.navigateToTab} />}
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: color.page } }}
     >
       <Tabs.Screen name="index" options={{ title: "Əsas" }} />
