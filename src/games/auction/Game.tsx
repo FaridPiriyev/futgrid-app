@@ -49,6 +49,7 @@ import {
   type State,
   type Team,
 } from "./logic";
+import { ShareButton } from "../../share/ShareButton";
 
 /**
  * Açıq Artırma, as on the site (components/games/auksion): "Bota qarşı" and "Eyni ekran". On a
@@ -638,9 +639,26 @@ function AuctionResult({ data, state, names, solo, onAgain, onSettings }: { data
           <TeamCard data={data} side="B" name={names.B} team={state.teams.B} res={res.B} winner={winner === "B"} />
         </View>
       </ScrollView>
-      <View style={[a.bar, { paddingBottom: insets.bottom + 12, flexDirection: "row", gap: 10 }]}>
-        <BarButton title="Yenidən oyna" onPress={onAgain} icon={<RotateCcw size={18} color={color.ink} />} style={{ flex: 1 }} />
-        <BarButton title="Parametrlər" onPress={onSettings} icon={<Settings2 size={18} color={color.ink} />} style={a.ghost} />
+      <View style={[a.bar, { paddingBottom: insets.bottom + 12, gap: 10 }]}>
+        <ShareButton
+          compact
+          data={{
+            kind: "duel",
+            game: "auksion",
+            chip: solo ? "AÇIQ ARTIRMA · BOTA QARŞI" : "AÇIQ ARTIRMA · EYNİ EKRAN",
+            players: [
+              { name: names.A, score: res.A.total },
+              { name: names.B, score: res.B.total },
+            ],
+            winner: winner === null ? null : winner === "A" ? 0 : 1,
+            me: solo ? 0 : undefined,
+            line: "Komandamın gücü. Sən daha yaxşısını yığarsan?",
+          }}
+        />
+        <View style={{ flexDirection: "row", gap: 10 }}>
+          <BarButton title="Yenidən oyna" onPress={onAgain} icon={<RotateCcw size={18} color={color.ink} />} style={{ flex: 1 }} />
+          <BarButton title="Parametrlər" onPress={onSettings} icon={<Settings2 size={18} color={color.ink} />} style={a.ghost} />
+        </View>
       </View>
     </View>
   );

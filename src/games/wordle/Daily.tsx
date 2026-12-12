@@ -1,7 +1,6 @@
 import { router } from "expo-router";
-import { Share2 } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Animated, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Animated, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ApiError, request } from "../../api";
 import { useAuth } from "../../auth";
@@ -22,10 +21,13 @@ import {
   keyStates,
   msUntilNextBakuDay,
   shareText,
+  formatDay,
   type Difficulty,
   type Mark,
   type Row,
 } from "./logic";
+import { ShareButton } from "../../share/ShareButton";
+import type { ShareData } from "../../share/types";
 
 /**
  * Daily mode: same puzzle as futgrid.az, one surname a day per difficulty. The server checks
@@ -212,11 +214,18 @@ export function DailyWordle({
     }
   };
 
-  const share = () => {
-    if (!daily) return;
-    tap();
-    void Share.share({ message: `${shareText(rows, solved, daily.date, difficulty)}\nFutGrid` }).catch(() => {});
-  };
+  const share: ShareData | null = daily
+    ? {
+        kind: "wordle",
+        game: "wordle",
+        chip: caps(`Günün sözü · ${formatDay(daily.date)}`),
+        rows: rows.map((row) => row.marks.map((m) => (m === "hit" ? "g" : m === "near" ? "y" : "x"))),
+        score: solved ? String(rows.length) : "X",
+        tail: `/${MAX_TRIES}`,
+        line: solved ? `Günün futbolçusunu ${rows.length} cəhddə tapdım. Sən neçəyə?` : "Bu gün tapa bilmədim. Bəs sən?",
+        text: shareText(rows, solved, daily.date, difficulty),
+      }
+    : null;
 
   const tile = useTileSize(length, !finished);
 
@@ -267,14 +276,14 @@ export function DailyWordle({
               </Pressable>
             ) : null}
 
-            {finished && daily ? (
+            {finished && daily && share ? (
               <Result
                 solved={solved}
                 tries={rows.length}
                 answer={answer}
                 stats={stats}
                 countdown={clock(msUntilNextBakuDay(now))}
-                onShare={share}
+                share={share}
                 delay={revealRow >= 0 ? revealMs : 0}
                 reduceMotion={reduceMotion}
               />
@@ -294,7 +303,7 @@ function Result({
   answer,
   stats,
   countdown,
-  onShare,
+  share,
   delay,
   reduceMotion,
 }: {
@@ -303,7 +312,7 @@ function Result({
   answer: string | null;
   stats: Stats | null;
   countdown: string;
-  onShare: () => void;
+  share: ShareData;
   delay: number;
   reduceMotion: boolean;
 }) {
@@ -330,13 +339,7 @@ function Result({
       </Text>
       {answer ? <Text style={s.answer}>{answer.toUpperCase()}</Text> : null}
 
-      <Button
-        title="Nəticəni paylaş"
-        kind="gold"
-        icon={<Share2 size={18} color={color.onGold} />}
-        onPress={onShare}
-        style={{ marginTop: 16, alignSelf: "stretch" }}
-      />
+      <ShareButton data={share} style={{ marginTop: 16, alignSelf: "stretch" }} />
 
       <View style={s.next}>
         <Text style={s.nextLabel}>Növbəti söz</Text>

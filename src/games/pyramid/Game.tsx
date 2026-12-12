@@ -39,6 +39,7 @@ import {
 } from "../shared/kit";
 import { playerMeta, searchPlayers } from "../shared/search";
 import { DIFFICULTIES, PENALTY, STEPS, buildPyramid, examplesForLevel, fits, type Difficulty, type PyramidLevel } from "./logic";
+import { verdictFor } from "../../share/types";
 
 /**
  * Piramida, as on the site (components/games/piramida/PyramidGame.jsx): five levels from the
@@ -281,6 +282,18 @@ export function PyramidGame({ data, difficulty, seconds, onSettings }: { data: G
           title={status === "won" ? "Piramida tamam!" : `${found} / ${TOTAL}`}
           subtitle={`${found} futbolçu · ${status === "won" ? levels.length : current} səviyyə · Rekord ${Math.max(best, found)}`}
           againLabel="YENİ PİRAMİDA"
+          share={{
+            kind: "solo",
+            game: "piramida",
+            chip: caps(`Piramida · ${levelName}`),
+            verdict: status === "won" ? "PİRAMİDA TAMAM!" : verdictFor(found, TOTAL, newRecord),
+            score: String(found),
+            tail: `/${TOTAL}`,
+            stats: [
+              { value: `${status === "won" ? levels.length : current}/${levels.length}`, label: "səviyyə", tone: "good" },
+              { value: String(Math.max(best, found)), label: "rekord" },
+            ],
+          }}
           note={
             <RatingNote game="Piramida" ranked={isRanked} finish={ranked.finish} sending={ranked.sending} sendError={ranked.sendError} onRetry={ranked.retry} />
           }

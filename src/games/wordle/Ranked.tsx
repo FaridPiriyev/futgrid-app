@@ -23,7 +23,9 @@ import { color, font, radius } from "../../theme";
 import { Button, buzz } from "../../ui/kit";
 import { POSITION_NAME, clubOf, countryOf, photoOf } from "../playerInfo";
 import { Grid, HowToPlay, Keyboard, revealTime, s as board, useTileSize, useWordInput } from "./Board";
-import { MAX_TRIES, isSolved, keyStates, type Difficulty, type Mark, type Row } from "./logic";
+import { DIFFICULTIES, MAX_TRIES, isSolved, keyStates, type Difficulty, type Mark, type Row } from "./logic";
+import { ShareButton } from "../../share/ShareButton";
+import type { ShareData } from "../../share/types";
 
 /**
  * Ranked mode: one word per server session. The server gives a seed, the app builds the same
@@ -302,6 +304,15 @@ export function RankedWordle({
                 onRetrySend={() => void send(game)}
                 onNext={() => void start()}
                 reduceMotion={reduceMotion}
+                share={{
+                  kind: "wordle",
+                  game: "wordle",
+                  chip: caps(`Reytinqli Wordle · ${DIFFICULTIES.find((d) => d.key === difficulty)?.label ?? ""}`),
+                  rows: rows.map((row) => row.marks.map((m) => (m === "hit" ? "g" : m === "near" ? "y" : "x"))),
+                  score: solved ? String(rows.length) : "X",
+                  tail: `/${MAX_TRIES}`,
+                  line: solved ? `Futbolçunu ${rows.length} cəhddə tapdım. Sən neçəyə?` : "Bu dəfə tapa bilmədim. Bəs sən?",
+                }}
               />
             ) : null}
           </>
@@ -353,6 +364,7 @@ function Result({
   game,
   solved,
   tries,
+  share,
   result,
   sendError,
   guest,
@@ -364,6 +376,7 @@ function Result({
   game: Game;
   solved: boolean;
   tries: number;
+  share: ShareData;
   result: Finish | null;
   sendError: string | null;
   guest: boolean;
@@ -423,12 +436,14 @@ function Result({
         onRetrySend={onRetrySend}
       />
 
+      <ShareButton data={share} style={{ marginTop: 16, alignSelf: "stretch" }} />
+
       <Button
         title="Növbəti söz"
         kind="gold"
         icon={<RotateCcw size={18} color={color.onGold} />}
         onPress={onNext}
-        style={{ marginTop: 16, alignSelf: "stretch" }}
+        style={{ marginTop: 10, alignSelf: "stretch" }}
       />
     </Animated.View>
   );

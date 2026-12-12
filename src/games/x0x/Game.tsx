@@ -57,6 +57,7 @@ import {
   type Steals,
   type XoxGrid,
 } from "./logic";
+import { verdictFor } from "../../share/types";
 
 /**
  * Futbol X0X, as on the site (components/games/x0x): "Tək oyunçu" (X0XSolo.jsx) fills the grid
@@ -474,6 +475,18 @@ export function X0XSolo({ data, settings, onSettings }: { data: GameData; settin
             )
           }
           againLabel="CAVABLARA BAX"
+          share={{
+            kind: "solo",
+            game: "x0x",
+            chip: daily ? "GÜNÜN CƏDVƏLİ" : "TƏSADÜFİ CƏDVƏL",
+            verdict: verdictFor(score, 9),
+            score: String(score),
+            tail: "/9",
+            stats: [
+              { value: String(rarity), label: "nadirlik xalı", tone: "gold" },
+              { value: String(9 - score), label: "boş xana" },
+            ],
+          }}
           onAgain={() => {
             setSheet(false);
             setReveal(true);
@@ -739,6 +752,16 @@ export function X0XMatch({ data, settings, onSettings }: { data: GameData; setti
           subtitle={`Hesab: ${names.X} ${wins.X} – ${wins.O} ${names.O}`}
           note={null}
           againLabel="NÖVBƏTİ RAUND"
+          share={{
+            kind: "duel",
+            game: "x0x",
+            chip: "FUTBOL X0X · EYNİ EKRAN",
+            players: [
+              { name: names.X, score: wins.X },
+              { name: names.O, score: wins.O },
+            ],
+            winner: wins.X === wins.O ? null : wins.X > wins.O ? 0 : 1,
+          }}
           onAgain={nextRound}
           settingsLabel="CAVABLARA BAX"
           onSettings={() => {

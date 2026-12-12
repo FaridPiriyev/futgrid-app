@@ -51,6 +51,7 @@ import {
   roundPoints,
   type Difficulty,
 } from "./logic";
+import { verdictFor } from "../../share/types";
 
 /**
  * Karyera yolu, as on the site (components/games/karyera/CareerGame.jsx): 10 players, the clubs
@@ -334,6 +335,18 @@ export function CareerGame({ data, difficulty, onSettings }: { data: GameData; d
               onRetry={ranked.retry}
             />
           }
+          share={{
+            kind: "solo",
+            game: "karyera",
+            chip: caps(`Karyera yolu · ${level}`),
+            verdict: verdictFor(score, maxScore, newRecord),
+            score: String(score),
+            tail: `/${maxScore}`,
+            stats: [
+              { value: String(results.filter((r) => r.points).length), label: "futbolçu tapdı", tone: "good" },
+              { value: String(Math.max(best, score)), label: "rekord" },
+            ],
+          }}
           onAgain={() => void start()}
           onSettings={onSettings}
         >

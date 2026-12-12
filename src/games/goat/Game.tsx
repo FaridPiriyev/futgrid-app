@@ -1,6 +1,6 @@
-import { Check, Crown, RotateCcw, Settings2, Share2, Undo2 } from "lucide-react-native";
+import { Check, Crown, RotateCcw, Settings2, Undo2 } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Easing, Image, Pressable, ScrollView, Share, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Animated, Easing, Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { request } from "../../api";
 import type { GameData } from "../../core";
@@ -13,6 +13,7 @@ import { BarButton, GameHeader, k } from "../shared/kit";
 import { saveResult } from "./history";
 import { matchesIn, pairOf, photoIndex, pick, roundName, standings, startBracket, type Bracket, type Standings } from "./logic";
 import type { GoatPlayer } from "./players";
+import { ShareButton } from "../../share/ShareButton";
 
 /**
  * Tarixin ən yaxşısı, as on the site (components/games/goat): two legends at a time, tap the
@@ -149,14 +150,6 @@ function Result({ result, size, photos, data, onAgain, onSettings }: { result: S
   const { champion, final, semi, quarter } = result;
   const runnerUp = final[0];
   const w = Math.min(width - 64, 320);
-  const share = async () => {
-    tap();
-    try {
-      await Share.share({ message: `Mənim tarixin ən yaxşısı: ${champion.name} 👑 Sən kimi seçərdin? futgrid.az` });
-    } catch {
-      // Nothing to do: the share sheet was closed.
-    }
-  };
   return (
     <View style={k.screen}>
       <GameHeader title="Tarixin ən yaxşısı" />
@@ -200,9 +193,24 @@ function Result({ result, size, photos, data, onAgain, onSettings }: { result: S
         ) : null}
       </ScrollView>
       <View style={[g.bar, { paddingBottom: insets.bottom + 12 }]}>
-        <BarButton title="Yenidən oyna" onPress={onAgain} icon={<RotateCcw size={18} color={color.ink} />} />
+        <ShareButton
+          compact
+          data={{
+            kind: "solo",
+            game: "goat",
+            chip: `${size} ƏFSANƏ ARASINDAN`,
+            verdict: "MƏNİM GOAT-UM",
+            score: caps(champion.name),
+            line: runnerUp ? `Finalda ${runnerUp.name} məğlub oldu. Sən kimi seçərdin?` : "Sən kimi seçərdin?",
+            stats: [
+              { value: String(size - 1), label: "seçim", tone: "gold" },
+              { value: String(size), label: "əfsanə" },
+            ],
+            text: `Mənim tarixin ən yaxşısı: ${champion.name} 👑 Sən kimi seçərdin?`,
+          }}
+        />
         <View style={{ flexDirection: "row", gap: 10, marginTop: 10 }}>
-          <BarButton title="Paylaş" onPress={() => void share()} icon={<Share2 size={18} color={color.ink} />} style={g.ghost} />
+          <BarButton title="Yenidən oyna" onPress={onAgain} icon={<RotateCcw size={18} color={color.ink} />} style={{ flex: 1 }} />
           <BarButton title="Parametrlər" onPress={onSettings} icon={<Settings2 size={18} color={color.ink} />} style={g.ghost} />
         </View>
       </View>

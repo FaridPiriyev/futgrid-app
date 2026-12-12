@@ -37,6 +37,8 @@ import {
   type Kind,
   type Side,
 } from "./logic";
+import { ShareButton } from "../../share/ShareButton";
+import { verdictFor } from "../../share/types";
 
 /**
  * Heyəti xatırla, as on the site (components/games/heyet): pick the years and tournaments, then a
@@ -405,9 +407,27 @@ export function LineupGame({ match, sides, onNext, onList }: { match: FamousMatc
               </Animated.View>
             </>
           ) : (
-            <View style={{ flexDirection: "row", gap: 10 }}>
-              <BarButton title="Növbəti oyun" onPress={onNext} icon={<ArrowRight size={18} color={color.ink} />} style={{ flex: 1 }} />
-              <BarButton title="Siyahı" onPress={onList} icon={<ListChecks size={18} color={color.ink} />} style={l.ghost} />
+            <View style={{ gap: 10 }}>
+              <ShareButton
+                compact
+                data={{
+                  kind: "solo",
+                  game: "heyet",
+                  chip: caps(match.competition),
+                  verdict: verdictFor(found.size, total),
+                  score: String(found.size),
+                  tail: `/${total}`,
+                  line: `${match.home.name} ${match.home.score}–${match.away.score} ${match.away.name}`,
+                  stats: [
+                    { value: String(found.size), label: "oyunçu tapdım", tone: "good" },
+                    { value: String(misses), label: "səhv", tone: "bad" },
+                  ],
+                }}
+              />
+              <View style={{ flexDirection: "row", gap: 10 }}>
+                <BarButton title="Növbəti oyun" onPress={onNext} icon={<ArrowRight size={18} color={color.ink} />} style={{ flex: 1 }} />
+                <BarButton title="Siyahı" onPress={onList} icon={<ListChecks size={18} color={color.ink} />} style={l.ghost} />
+              </View>
             </View>
           )}
         </View>

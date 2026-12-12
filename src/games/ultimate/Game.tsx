@@ -11,6 +11,7 @@ import { useReduceMotion } from "../wordle/Board";
 import { countryEmoji, countryLabel } from "../shared/labels";
 import { BarButton, ClubLogo, Flag, GameHeader, Photo, k } from "../shared/kit";
 import { ROUNDS, buildCombos, comboEra, isComplete, newLineup, place, spin, swapSlots, teamScore, verdict, type Combo, type Round, type Slot, type UClub, type UPlayer } from "./logic";
+import { ShareButton } from "../../share/ShareButton";
 
 /**
  * Ultimate 11, as on the site (components/games/ultimate/UltimateGame.jsx): the club and era reels
@@ -294,9 +295,26 @@ function Result({ data, lineup, onAgain, onSettings }: { data: GameData; lineup:
           ))}
         </View>
       </ScrollView>
-      <View style={[u.bar, { paddingBottom: insets.bottom + 12, flexDirection: "row", gap: 10 }]}>
-        <BarButton title="Yenidən oyna" onPress={onAgain} icon={<RotateCcw size={18} color={color.ink} />} style={{ flex: 1 }} />
-        <BarButton title="Parametrlər" onPress={onSettings} icon={<Settings2 size={18} color={color.ink} />} style={u.ghost} />
+      <View style={[u.bar, { paddingBottom: insets.bottom + 12, gap: 10 }]}>
+        <ShareButton
+          compact
+          data={{
+            kind: "solo",
+            game: "ultimate",
+            verdict: caps(verdict(score.overall)).replace(/ —.*$/, ""),
+            score: String(Math.round(score.overall)),
+            tail: " güc",
+            line: best ? `Ən güclü: ${best.player.name} · ${best.rating}` : undefined,
+            stats: [
+              { value: String(score.links.length), label: "kimya əlaqəsi", tone: "good" },
+              { value: String(legends), label: "əfsanəvi", tone: "gold" },
+            ],
+          }}
+        />
+        <View style={{ flexDirection: "row", gap: 10 }}>
+          <BarButton title="Yenidən oyna" onPress={onAgain} icon={<RotateCcw size={18} color={color.ink} />} style={{ flex: 1 }} />
+          <BarButton title="Parametrlər" onPress={onSettings} icon={<Settings2 size={18} color={color.ink} />} style={u.ghost} />
+        </View>
       </View>
     </View>
   );

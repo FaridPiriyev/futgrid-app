@@ -24,6 +24,7 @@ import {
   type Question,
   type SideKey,
 } from "./logic";
+import { ShareButton } from "../../share/ShareButton";
 
 /**
  * 20 sual, as on the site (components/games/sual): "Tək oyunçu" (SualSolo.jsx) — the bot hides a
@@ -331,9 +332,26 @@ export function SualSolo({ data, settings, onSettings }: { data: GameData; setti
               shake={shake}
             />
           ) : (
-            <View style={{ flexDirection: "row", gap: 10 }}>
-              <BarButton title="Yeni futbolçu" onPress={restart} style={{ flex: 1 }} />
-              <BarButton title="Parametrlər" onPress={onSettings} style={q.ghost} />
+            <View style={{ gap: 10 }}>
+              <ShareButton
+                compact
+                data={{
+                  kind: "solo",
+                  game: "sual",
+                  verdict: phase === "won" ? (newRecord ? "YENİ REKORD!" : "TAPDIM!") : "BU DƏFƏ ALINMADI",
+                  score: phase === "won" ? String(used) : "—",
+                  tail: phase === "won" ? " sualda" : undefined,
+                  line: `Gizli futbolçu: ${secret.name}`,
+                  stats: [
+                    { value: `${used}/${max}`, label: "sual verdim", tone: phase === "won" ? "good" : "bad" },
+                    { value: best ? String(best) : "—", label: "rekord" },
+                  ],
+                }}
+              />
+              <View style={{ flexDirection: "row", gap: 10 }}>
+                <BarButton title="Yeni futbolçu" onPress={restart} style={{ flex: 1 }} />
+                <BarButton title="Parametrlər" onPress={onSettings} style={q.ghost} />
+              </View>
             </View>
           )}
         </View>
@@ -577,9 +595,25 @@ export function SualDuo({ data, settings, names, onSettings }: { data: GameData;
               disabled={lock}
             />
           ) : (
-            <View style={{ flexDirection: "row", gap: 10 }}>
-              <BarButton title="Yenidən oyna" onPress={restart} style={{ flex: 1 }} />
-              <BarButton title="Parametrlər" onPress={onSettings} style={q.ghost} />
+            <View style={{ gap: 10 }}>
+              <ShareButton
+                compact
+                data={{
+                  kind: "duel",
+                  game: "sual",
+                  chip: "20 SUAL · EYNİ EKRAN",
+                  players: [
+                    { name: names.A, score: found.A ?? usedOf(items.A) },
+                    { name: names.B, score: found.B ?? usedOf(items.B) },
+                  ],
+                  winner: winner === "A" ? 0 : winner === "B" ? 1 : null,
+                  line: "Sual sayı: daha az sualla tapan qalibdir.",
+                }}
+              />
+              <View style={{ flexDirection: "row", gap: 10 }}>
+                <BarButton title="Yenidən oyna" onPress={restart} style={{ flex: 1 }} />
+                <BarButton title="Parametrlər" onPress={onSettings} style={q.ghost} />
+              </View>
             </View>
           )}
         </View>

@@ -28,6 +28,8 @@ import { caps, groupDigits, initial } from "../../lib/text";
 import { color, font } from "../../theme";
 import { tap } from "../../ui/kit";
 import { POSITION_NAME, photoOf } from "../playerInfo";
+import { ShareButton } from "../../share/ShareButton";
+import type { ShareData } from "../../share/types";
 
 /**
  * Pieces the solo games share: header, photos and club logos, the answer search box, the
@@ -934,6 +936,7 @@ export function ResultSheet({
   settingsLabel = "PARAMETRLƏR",
   onAgain,
   onSettings,
+  share,
 }: {
   eyebrow: string;
   eyebrowColor: string;
@@ -941,6 +944,8 @@ export function ResultSheet({
   subtitle?: string;
   children?: ReactNode;
   note: ReactNode;
+  /** Adds the "Nəticəni paylaş" button. */
+  share?: ShareData;
   againLabel?: string;
   settingsLabel?: string;
   onAgain: () => void;
@@ -967,6 +972,7 @@ export function ResultSheet({
         {subtitle ? <Text style={k.sheetSub}>{subtitle}</Text> : null}
         {children}
         {note}
+        {share ? <ShareButton data={share} style={{ marginBottom: 10 }} /> : null}
         <View style={k.sheetButtons}>
           <Pressable
             accessibilityRole="button"

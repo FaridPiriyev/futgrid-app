@@ -21,6 +21,8 @@ import { useReduceMotion } from "../wordle/Board";
 import { BarButton, GameHeader, Stat, TimerBar, k, useCountdown, useKeyboardOpen } from "../shared/kit";
 import { findByFullName } from "../shared/search";
 import { LETTERS, PENALTY, countFor, examples, hasLetters, highlight, letterOptions, type Difficulty } from "./logic";
+import { ShareButton } from "../../share/ShareButton";
+import { verdictForRun } from "../../share/types";
 
 /**
  * İki hərf, as on the site (components/games/ikiherf): "Botla" (BotLettersGame.jsx) — you pick
@@ -531,9 +533,25 @@ export function BotLettersGame({
           ) : phase === "round" ? (
             <BarButton title="Növbəti raund" onPress={nextRound} />
           ) : phase === "done" ? (
-            <View style={{ flexDirection: "row", gap: 10 }}>
-              <BarButton title="Yenidən oyna" onPress={restart} style={{ flex: 1 }} />
-              <BarButton title="Parametrlər" onPress={onSettings} style={{ flex: 1, backgroundColor: "transparent", borderWidth: 1, borderColor: color.lineStrong }} />
+            <View style={{ gap: 10 }}>
+              <ShareButton
+                compact
+                data={{
+                  kind: "solo",
+                  game: "ikiherf",
+                  verdict: verdictForRun(score, newRecord),
+                  score: String(score),
+                  tail: " futbolçu",
+                  stats: [
+                    { value: String(history.length), label: "raund", tone: "good" },
+                    { value: String(Math.max(best, score)), label: "rekord" },
+                  ],
+                }}
+              />
+              <View style={{ flexDirection: "row", gap: 10 }}>
+                <BarButton title="Yenidən oyna" onPress={restart} style={{ flex: 1 }} />
+                <BarButton title="Parametrlər" onPress={onSettings} style={{ flex: 1, backgroundColor: "transparent", borderWidth: 1, borderColor: color.lineStrong }} />
+              </View>
             </View>
           ) : null}
         </View>
@@ -787,9 +805,24 @@ export function DuelLettersGame({
           ) : phase === "round" ? (
             <BarButton title="Növbəti raund" onPress={nextRound} />
           ) : phase === "match" ? (
-            <View style={{ flexDirection: "row", gap: 10 }}>
-              <BarButton title="Yenidən oyna" onPress={restart} style={{ flex: 1 }} />
-              <BarButton title="Parametrlər" onPress={onSettings} style={{ flex: 1, backgroundColor: "transparent", borderWidth: 1, borderColor: color.lineStrong }} />
+            <View style={{ gap: 10 }}>
+              <ShareButton
+                compact
+                data={{
+                  kind: "duel",
+                  game: "ikiherf",
+                  chip: "İKİ HƏRF · EYNİ EKRAN",
+                  players: [
+                    { name: names.A, score: scores.A },
+                    { name: names.B, score: scores.B },
+                  ],
+                  winner: scores.A === scores.B ? null : scores.A > scores.B ? 0 : 1,
+                }}
+              />
+              <View style={{ flexDirection: "row", gap: 10 }}>
+                <BarButton title="Yenidən oyna" onPress={restart} style={{ flex: 1 }} />
+                <BarButton title="Parametrlər" onPress={onSettings} style={{ flex: 1, backgroundColor: "transparent", borderWidth: 1, borderColor: color.lineStrong }} />
+              </View>
             </View>
           ) : null}
         </View>

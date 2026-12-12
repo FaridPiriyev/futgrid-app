@@ -36,6 +36,8 @@ import {
   type Direction,
   type LineAnswer,
 } from "./logic";
+import { ShareButton } from "../../share/ShareButton";
+import { verdictForRun, type ShareData } from "../../share/types";
 
 /** Ardıcıl bu qədər düzgün cavab +1 reytinq verir (server: SOLO_RUN). */
 export const RUN_FOR_POINT: Record<Difficulty, number> = { easy: 4, normal: 3, hard: 2 };
@@ -332,7 +334,9 @@ function ResultSheet({
   note,
   onAgain,
   onSettings,
+  share,
 }: {
+  share: ShareData;
   title: string;
   eyebrow: string;
   eyebrowColor: string;
@@ -366,6 +370,7 @@ function ResultSheet({
           </View>
         ) : null}
         {note}
+        <ShareButton data={share} style={{ marginBottom: 10 }} />
         <View style={s.sheetButtons}>
           <Pressable accessibilityRole="button" onPress={onAgain} style={({ pressed }) => [s.btn, s.btnPrimary, pressed && s.pressed]}>
             <Text style={s.btnText}>YENİDƏN OYNA</Text>
@@ -635,6 +640,18 @@ export function CompareGame({ data, difficulty, onSettings }: { data: GameData; 
               : []
           }
           note={<RatingNote ranked={ranked} finish={finish} sending={sending} sendError={sendError} onRetry={() => void send(game)} />}
+          share={{
+            kind: "solo",
+            game: "yuksek",
+            chip: caps(`Yüksək / Aşağı · ${DIFFICULTIES.find((d) => d.key === difficulty)?.label ?? ""}`),
+            verdict: verdictForRun(game.streak, newRecord),
+            score: String(game.streak),
+            tail: " seriya",
+            stats: [
+              { value: String(game.streak), label: "düzgün cavab", tone: "good" },
+              { value: String(Math.max(best, game.streak)), label: "rekord" },
+            ],
+          }}
           onAgain={() => {
             tap();
             void start();
@@ -794,6 +811,18 @@ export function LineGame({ data, difficulty, onSettings }: { data: GameData; dif
           title={`${streak} DÜZGÜN CAVAB`}
           best={Math.max(best, streak)}
           lines={[{ name: round.player.name, value: euro(valueOf(round.player)), color: color.ink }]}
+          share={{
+            kind: "solo",
+            game: "yuksek",
+            chip: caps(`Yüksək / Aşağı · Rəqəmlə`),
+            verdict: verdictForRun(streak, streak > 0 && streak >= best),
+            score: String(streak),
+            tail: " seriya",
+            stats: [
+              { value: String(streak), label: "düzgün cavab", tone: "good" },
+              { value: String(Math.max(best, streak)), label: "rekord" },
+            ],
+          }}
           note={null}
           onAgain={restart}
           onSettings={onSettings}

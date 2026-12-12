@@ -14,6 +14,7 @@ import { countryEmoji, countryLabel } from "../shared/labels";
 import { BarButton, CategoryMark, GameHeader, PlayerRow, RatingNote, ResultSheet, SearchBox, Stat, k, useKeyboardOpen, useRankedSession } from "../shared/kit";
 import { playerMeta, searchEntities, searchPlayers } from "../shared/search";
 import { pairProblem, randomPair, type Difficulty, type Era, type Pair, type Target } from "./logic";
+import { verdictFor } from "../../share/types";
 
 /**
  * Ortaq oyunçu, as on the site (components/games/ortaq): "Tək oyunçu" (OrtaqSolo.jsx) — the system
@@ -423,6 +424,17 @@ export function OrtaqSolo({ data, settings, onSettings }: { data: GameData; sett
           eyebrowColor={color.goldHi}
           title={`${score} xal`}
           subtitle={`${total} sualdan ${stats.correct} düz, ${stats.wrong} səhv cavab, ${stats.skipped} keçid.`}
+          share={{
+            kind: "solo",
+            game: "ortaq",
+            verdict: verdictFor(score, total),
+            score: String(score),
+            tail: " xal",
+            stats: [
+              { value: `${stats.correct}/${total}`, label: "düz cavab", tone: "good" },
+              { value: String(stats.wrong), label: "səhv", tone: "bad" },
+            ],
+          }}
           note={
             <RatingNote game="Ortaq oyunçu" ranked={Boolean(setup.sessionId)} finish={ranked.finish} sending={ranked.sending} sendError={ranked.sendError} onRetry={ranked.retry} />
           }
@@ -752,6 +764,16 @@ export function OrtaqVersus({ data, settings, names, onSettings }: { data: GameD
           subtitle={`Hesab: ${names.A} ${score.A} – ${score.B} ${names.B}`}
           note={null}
           againLabel="YENİ OYUN"
+          share={{
+            kind: "duel",
+            game: "ortaq",
+            chip: "ORTAQ OYUNÇU · EYNİ EKRAN",
+            players: [
+              { name: names.A, score: score.A },
+              { name: names.B, score: score.B },
+            ],
+            winner: winner === "A" ? 0 : 1,
+          }}
           onAgain={newMatch}
           onSettings={onSettings}
         />

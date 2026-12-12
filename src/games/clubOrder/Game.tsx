@@ -50,6 +50,8 @@ import {
   type BoxState,
 } from "../shared/kit";
 import { searchClubs } from "../shared/search";
+import { verdictFor } from "../../share/types";
+import { caps } from "../../lib/text";
 
 /**
  * Klubları sırala, as on the site (components/games/sirala/ClubOrderGame.jsx): 10 players, one
@@ -364,6 +366,18 @@ export function ClubOrderGame({
               onRetry={ranked.retry}
             />
           }
+          share={{
+            kind: "solo",
+            game: "sirala",
+            chip: caps(`Klubları sırala · ${level}`),
+            verdict: verdictFor(score, totalBoxes, newRecord),
+            score: String(score),
+            tail: `/${totalBoxes}`,
+            stats: [
+              { value: String(results.length), label: "futbolçu", tone: "good" },
+              { value: String(Math.max(best, score)), label: "rekord" },
+            ],
+          }}
           onAgain={() => void start()}
           onSettings={onSettings}
         >

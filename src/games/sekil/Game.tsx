@@ -23,6 +23,8 @@ import { useReduceMotion } from "../wordle/Board";
 import { BarButton, GameHeader, PlayerRow, RevealCard, SearchBox, Stat, k, useKeyboardOpen } from "../shared/kit";
 import { playerMeta, searchPlayers } from "../shared/search";
 import { ANSWER_TIME, GRIDS, LAST_CALL, LOCK_TILES, pickPhoto, pointsFor, revealOrder, type Difficulty, type Era } from "./logic";
+import { ShareButton } from "../../share/ShareButton";
+import { verdictFor } from "../../share/types";
 
 /**
  * Kimdir bu?, as on the site (components/games/sekil): "Tək oyunçu" (PixelSolo.jsx) — the photo
@@ -339,9 +341,25 @@ export function SekilSolo({ data, settings, onSettings }: { data: GameData; sett
           ) : phase === "round" ? (
             <BarButton title="Növbəti futbolçu" onPress={next} icon={<ArrowRight size={19} color={color.ink} />} />
           ) : (
-            <View style={{ flexDirection: "row", gap: 10 }}>
-              <BarButton title="Yenidən oyna" onPress={restart} style={{ flex: 1 }} />
-              <BarButton title="Parametrlər" onPress={onSettings} style={s.ghost} />
+            <View style={{ gap: 10 }}>
+              <ShareButton
+                compact
+                data={{
+                  kind: "solo",
+                  game: "sekil",
+                  verdict: verdictFor(history.filter((h) => h.points).length, total, newRecord),
+                  score: String(score),
+                  tail: " xal",
+                  stats: [
+                    { value: `${history.filter((h) => h.points).length}/${total}`, label: "futbolçu tapdı", tone: "good" },
+                    { value: String(Math.max(best, score)), label: "rekord" },
+                  ],
+                }}
+              />
+              <View style={{ flexDirection: "row", gap: 10 }}>
+                <BarButton title="Yenidən oyna" onPress={restart} style={{ flex: 1 }} />
+                <BarButton title="Parametrlər" onPress={onSettings} style={s.ghost} />
+              </View>
             </View>
           )}
         </View>
@@ -554,9 +572,24 @@ export function SekilDuo({ data, settings, names, onSettings }: { data: GameData
           ) : phase === "round" ? (
             <BarButton title="Növbəti raund" onPress={nextRound} icon={<ArrowRight size={19} color={color.ink} />} />
           ) : (
-            <View style={{ flexDirection: "row", gap: 10 }}>
-              <BarButton title="Yenidən oyna" onPress={restart} style={{ flex: 1 }} />
-              <BarButton title="Parametrlər" onPress={onSettings} style={s.ghost} />
+            <View style={{ gap: 10 }}>
+              <ShareButton
+                compact
+                data={{
+                  kind: "duel",
+                  game: "sekil",
+                  chip: "KİMDİR BU? · EYNİ EKRAN",
+                  players: [
+                    { name: names.A, score: scores.A },
+                    { name: names.B, score: scores.B },
+                  ],
+                  winner: scores.A === scores.B ? null : scores.A > scores.B ? 0 : 1,
+                }}
+              />
+              <View style={{ flexDirection: "row", gap: 10 }}>
+                <BarButton title="Yenidən oyna" onPress={restart} style={{ flex: 1 }} />
+                <BarButton title="Parametrlər" onPress={onSettings} style={s.ghost} />
+              </View>
             </View>
           )}
         </View>

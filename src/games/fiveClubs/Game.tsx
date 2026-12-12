@@ -47,6 +47,8 @@ import {
   type ClubSet,
   type Difficulty,
 } from "./logic";
+import { verdictForRun } from "../../share/types";
+import { caps } from "../../lib/text";
 
 /**
  * 5 klub, as on the site (components/games/besklub/FiveClubsGame.jsx): five clubs spin in,
@@ -373,6 +375,18 @@ export function FiveClubsGame({
           title={`${score} XAL`}
           subtitle={`${found.length} futbolçu tapdın · Rekord ${Math.max(best, score)}`}
           againLabel="YENİ KLUBLAR"
+          share={{
+            kind: "solo",
+            game: "besklub",
+            chip: caps(`5 klub · ${level}`),
+            verdict: verdictForRun(score, newRecord),
+            score: String(score),
+            tail: " xal",
+            stats: [
+              { value: String(found.length), label: "futbolçu tapdı", tone: "good" },
+              { value: String(Math.max(best, score)), label: "rekord" },
+            ],
+          }}
           note={
             <RatingNote
               game="5 klub"
