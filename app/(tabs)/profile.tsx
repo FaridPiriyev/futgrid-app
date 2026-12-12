@@ -1,8 +1,10 @@
 import { router, useFocusEffect } from "expo-router";
-import { ChevronRight, FileText, Info, LogOut, Mail, ShieldCheck, Trophy, UserRound } from "lucide-react-native";
+import { ChevronRight, FileText, Flame, Info, LogOut, Mail, ShieldCheck, Trophy, UserRound } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { useAuth } from "../../src/auth";
+import { PLAY_ROUTES, findGame } from "../../src/catalog";
+import { bestStreakOf, readActivity, streakOf, type Activity } from "../../src/lib/activity";
 import { caps, groupDigits } from "../../src/lib/text";
 import { SOCIALS, openUrl, writeToUs } from "../../src/links";
 import { color, font, radius } from "../../src/theme";
@@ -15,10 +17,12 @@ type MyRating = { rank: number | null; rating: number; peak?: number; games: num
 export default function Account() {
   const { status, user, logout, authRequest } = useAuth();
   const [rating, setRating] = useState<MyRating | null>(null);
+  const [activity, setActivity] = useState<Activity>(readActivity);
 
   // Fresh numbers every time the tab is opened.
   useFocusEffect(
     useCallback(() => {
+      setActivity(readActivity());
       if (status !== "signed") return;
       let alive = true;
       authRequest<MyRating>("/ratings/me")
@@ -80,6 +84,8 @@ export default function Account() {
         </View>
       )}
 
+      <Statistics activity={activity} />
+
       <View style={s.list}>
         {status === "signed" ? (
           <Row Icon={Trophy} label="Reytinq cədvəli" onPress={() => router.navigate("/")} />
@@ -115,6 +121,69 @@ export default function Account() {
         ))}
       </View>
     </Screen>
+  );
+}
+
+/** Local statistics: kept on this phone only, so they work without an account or a server. */
+function Statistics({ activity }: { activity: Activity }) {
+  const total = Object.keys(PLAY_ROUTES).length;
+  const tried = Object.keys(activity.opens).filter((key) => PLAY_ROUTES[key]).length;
+  const streak = streakOf(activity.days);
+  const best = bestStreakOf(activity.days);
+  const top = Object.entries(activity.opens).sort((a, b) => b[1] - a[1])[0];
+  const topGame = top ? findGame(top[0]) : undefined;
+  const recent = activity.recent.map((key) => findGame(key)).filter((g) => g !== undefined);
+
+  return (
+    <View style={[s.card, { padding: 16 }]}>
+      <Text style={s.sectionTitle}>{caps("Statistika")}</Text>
+      <View style={s.streakRow}>
+        <View style={[s.flame, streak > 0 && { backgroundColor: color.goldSoft }]}>
+          <Flame size={26} color={streak > 0 ? color.gold : color.dim} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={s.streakValue}>
+            {streak > 0 ? `${streak} gün ardıcıl` : "Seriya yoxdur"}
+          </Text>
+          <Text style={s.streakNote}>
+            {streak > 0 ? `Ən uzun seriya: ${Math.max(best, streak)} gün` : "Bu gün bir oyun aç, seriyan başlasın"}
+          </Text>
+        </View>
+      </View>
+      <View style={s.statsLine}>
+        <Stat label="Sınadığın oyun" value={`${tried}/${total}`} />
+        <Stat label="Oynadığın gün" value={String(new Set(activity.days).size)} />
+      </View>
+      {topGame ? (
+        <Text style={s.topLine} numberOfLines={1}>
+          Ən çox açdığın oyun: <Text style={{ color: color.ink, fontFamily: font.bodySemi }}>{topGame.title}</Text>
+        </Text>
+      ) : (
+        <Text style={s.topLine}>Hələ oyun açmamısan.</Text>
+      )}
+      {recent.length ? (
+        <View style={s.recent}>
+          {recent.map((g) => (
+            <Pressable
+              key={g.key}
+              accessibilityRole="button"
+              accessibilityLabel={g.title}
+              onPress={() => {
+                tap();
+                const route = PLAY_ROUTES[g.key];
+                if (route) router.push(route);
+                else router.push({ pathname: "/game/[key]", params: { key: g.key } });
+              }}
+              style={({ pressed }) => [s.chip, pressed && { opacity: 0.8 }]}
+            >
+              <Text style={s.chipText} numberOfLines={1}>
+                {g.title}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+    </View>
   );
 }
 
@@ -167,6 +236,16 @@ const s = StyleSheet.create({
   stat: { flex: 1, alignItems: "center", gap: 2 },
   statValue: { fontFamily: font.num, fontSize: 20 },
   statLabel: { fontFamily: font.body, fontSize: 12, color: color.muted },
+  sectionTitle: { fontFamily: font.displayHeavy, fontSize: 18, letterSpacing: 0.8, color: color.muted },
+  streakRow: { flexDirection: "row", alignItems: "center", gap: 14, marginTop: 12 },
+  flame: { width: 52, height: 52, borderRadius: 16, backgroundColor: color.deep, alignItems: "center", justifyContent: "center" },
+  streakValue: { fontFamily: font.displayHeavy, fontSize: 24, color: color.ink },
+  streakNote: { fontFamily: font.body, fontSize: 13, color: color.muted, marginTop: 1 },
+  statsLine: { flexDirection: "row", marginTop: 16, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
+  topLine: { fontFamily: font.body, fontSize: 13, color: color.muted, marginTop: 14 },
+  recent: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 },
+  chip: { paddingHorizontal: 12, height: 34, borderRadius: 999, backgroundColor: color.deep, justifyContent: "center", maxWidth: "100%" },
+  chipText: { fontFamily: font.bodySemi, fontSize: 13, color: color.soft },
   guest: { padding: 20, alignItems: "center" },
   guestIcon: {
     width: 68,

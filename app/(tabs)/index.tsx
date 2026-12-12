@@ -368,7 +368,11 @@ function GameTile({ game, width }: { game: Game; width: number }) {
   );
 }
 
-// ---- invite a friend (unchanged) --------------------------------------------------------------
+// ---- play with a friend ------------------------------------------------------------------------
+/**
+ * Until online rooms work (they need the server), this card leads to the Duel tab, where two
+ * people play on one phone. The room code buttons come back with the server.
+ */
 function InviteFriend() {
   const go = () => {
     tap();
@@ -376,23 +380,17 @@ function InviteFriend() {
   };
   return (
     <View style={[s.block, s.invite]}>
-      <Text style={s.inviteTitle}>{caps("Dostunu çağır")}</Text>
-      <Text style={s.inviteText}>Otaq yarat, 6 rəqəmli kodu dostuna göndər, eyni anda oynayın.</Text>
-      <View style={s.codeRow} accessible accessibilityLabel="6 rəqəmli otaq kodu">
-        {Array.from({ length: 6 }, (_, i) => (
-          <View key={i} style={s.codeCell}>
-            <View style={s.codeDash} />
-          </View>
-        ))}
-      </View>
-      <View style={{ flexDirection: "row", gap: 10 }}>
-        <Pressable accessibilityRole="button" onPress={go} style={({ pressed }) => [s.btn, s.btnGold, pressed && s.pressed]}>
-          <Text style={[s.btnText, { color: color.onGold }]}>{caps("Otaq yarat")}</Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" onPress={go} style={({ pressed }) => [s.btn, s.btnGhost, pressed && s.pressed]}>
-          <Text style={s.btnText}>{caps("Koda qoşul")}</Text>
-        </Pressable>
-      </View>
+      <Text style={s.inviteTitle}>{caps("Dostunla oyna")}</Text>
+      <Text style={s.inviteText}>Bir telefonda iki nəfər: X0X, Ortaq Oyunçu, Açıq Artırma və daha 3 oyun.</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Eyni ekranda oyna"
+        onPress={go}
+        style={({ pressed }) => [s.inviteBtn, pressed && s.pressed]}
+      >
+        <Text style={[s.btnText, { color: color.onGold }]}>{caps("Eyni ekranda oyna")}</Text>
+      </Pressable>
+      <Text style={s.inviteSoon}>Onlayn otaqlar tezliklə</Text>
     </View>
   );
 }
@@ -590,21 +588,8 @@ const s = StyleSheet.create({
   },
   inviteTitle: { fontFamily: font.displayHeavy, fontSize: 22, color: color.ink, letterSpacing: 0.4 },
   inviteText: { fontFamily: font.body, fontSize: 14, lineHeight: 20, color: color.muted, marginTop: 4 },
-  codeRow: { flexDirection: "row", gap: 6, marginVertical: 16 },
-  codeCell: {
-    flex: 1,
-    height: 48,
-    borderRadius: 12,
-    backgroundColor: color.cell,
-    borderWidth: 1,
-    borderColor: color.line,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  codeDash: { width: 12, height: 3, borderRadius: 2, backgroundColor: color.dim },
-  btn: { flex: 1, height: 48, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
-  btnGold: { backgroundColor: color.gold },
-  btnGhost: { borderWidth: 1, borderColor: color.lineStrong },
+  inviteBtn: { height: 48, marginTop: 16, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: color.gold },
+  inviteSoon: { fontFamily: font.body, fontSize: 12, color: color.faint, textAlign: "center", marginTop: 10 },
   btnText: { fontFamily: font.displayHeavy, fontSize: 16, letterSpacing: 0.5, color: color.ink },
 
   segment: { flexDirection: "row", gap: 4, padding: 3, borderRadius: 12, backgroundColor: tile.card },

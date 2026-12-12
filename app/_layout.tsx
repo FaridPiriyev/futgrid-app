@@ -1,11 +1,12 @@
 import { useFonts } from "expo-font";
-import { Stack } from "expo-router";
+import { Stack, usePathname } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider } from "../src/auth";
 import { loadGameData } from "../src/data/gameData";
+import { recordOpen } from "../src/lib/activity";
 import { color, fontFiles } from "../src/theme";
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -18,6 +19,13 @@ export default function RootLayout() {
     const timer = setTimeout(() => void loadGameData().catch(() => {}), 1500);
     return () => clearTimeout(timer);
   }, []);
+
+  // Count a game as opened when its screen shows (feeds the local statistics on Hesab).
+  const pathname = usePathname();
+  useEffect(() => {
+    const game = /^\/play\/([a-z0-9]+)/.exec(pathname)?.[1];
+    if (game) recordOpen(game);
+  }, [pathname]);
 
   useEffect(() => {
     if (loaded || error) void SplashScreen.hideAsync().catch(() => {});
