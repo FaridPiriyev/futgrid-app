@@ -6,6 +6,7 @@ import { DIFFICULTIES, ROUNDS, SOLO_TIMES, TARGETS, TURN_TIMES, type Difficulty 
 import { ModeScreen, NameFields, SetupScreen } from "../../src/games/shared/kit";
 import { getPref, setPref } from "../../src/lib/prefs";
 import { color } from "../../src/theme";
+import { useStartMode } from "../../src/games/shared/startMode";
 
 /** İki hərf: "Botla" or "Eyni ekran", then the settings (the site's defaults), then the game. */
 
@@ -22,7 +23,7 @@ function loadSettings(): Settings {
 export default function IkiHerfScreen() {
   const gameData = useGameData();
   const [settings, setSettings] = useState<Settings>(loadSettings);
-  const [mode, setMode] = useState<"solo" | "same" | null>(null);
+  const [mode, setMode, backFromSetup] = useStartMode();
   const [playing, setPlaying] = useState(0);
   const change = (next: Partial<Settings>) => {
     const value = { ...settings, ...next };
@@ -103,7 +104,7 @@ export default function IkiHerfScreen() {
       hint="Səhv cavab vaxtdan 3 saniyə aparır"
       dataState={gameData}
       onStart={() => setPlaying((n) => n + 1)}
-      onBack={() => setMode(null)}
+      onBack={backFromSetup}
     />
   );
 }

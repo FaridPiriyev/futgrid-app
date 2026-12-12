@@ -6,6 +6,7 @@ import { ERAS, LEVELS, ROUNDS, TARGETS } from "../../src/games/ortaq/logic";
 import { ModeScreen, NameFields, SetupScreen } from "../../src/games/shared/kit";
 import { getPref, setPref } from "../../src/lib/prefs";
 import { color } from "../../src/theme";
+import { useStartMode } from "../../src/games/shared/startMode";
 
 /** Ortaq oyunçu: "Tək oyunçu" or "Eyni ekran", then the settings (the site's defaults). */
 
@@ -23,7 +24,7 @@ function loadSettings(): Settings {
 export default function OrtaqScreen() {
   const gameData = useGameData();
   const [settings, setSettings] = useState<Settings>(loadSettings);
-  const [mode, setMode] = useState<"solo" | "same" | null>(null);
+  const [mode, setMode, backFromSetup] = useStartMode();
   const [playing, setPlaying] = useState(0);
   const change = (next: Partial<Settings>) => {
     const value = { ...settings, ...next };
@@ -86,7 +87,7 @@ export default function OrtaqScreen() {
       hint={solo ? "Düz cavab +1, səhv cavab −1 xal" : "Ortaq oyunçunu birinci tapan +1 xal alır"}
       dataState={gameData}
       onStart={() => setPlaying((n) => n + 1)}
-      onBack={() => setMode(null)}
+      onBack={backFromSetup}
     />
   );
 }

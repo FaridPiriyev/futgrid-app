@@ -6,6 +6,7 @@ import { X0XMatch, X0XSolo } from "../../src/games/x0x/Game";
 import { CATEGORY_TYPES, DIFFICULTIES, STEALS, TIMERS, type Categories, type Difficulty, type Steals } from "../../src/games/x0x/logic";
 import { getPref, setPref } from "../../src/lib/prefs";
 import { color } from "../../src/theme";
+import { useStartMode } from "../../src/games/shared/startMode";
 
 /** Futbol X0X: "Tək oyunçu" or "Eyni ekran", then the settings (the site's defaults). */
 
@@ -41,7 +42,7 @@ function loadSettings(): Settings {
 export default function X0XScreen() {
   const gameData = useGameData();
   const [settings, setSettings] = useState<Settings>(loadSettings);
-  const [mode, setMode] = useState<"solo" | "same" | null>(null);
+  const [mode, setMode, backFromSetup] = useStartMode();
   const [playing, setPlaying] = useState(0);
   const change = (next: Partial<Settings>) => {
     const value = { ...settings, ...next };
@@ -110,7 +111,7 @@ export default function X0XScreen() {
       hint={same ? "Oğurlama: rəqibin xanasına başqa düzgün futbolçu yazıb onu almaq" : "Günün cədvəli saytdakı ilə eynidir"}
       dataState={gameData}
       onStart={() => setPlaying((n) => n + 1)}
-      onBack={() => setMode(null)}
+      onBack={backFromSetup}
     />
   );
 }

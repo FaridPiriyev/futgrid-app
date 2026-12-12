@@ -6,6 +6,7 @@ import { SIDE, SualDuo, SualSolo, loadSualBest, type SualSettings } from "../../
 import { ERAS, LEVELS, LIMITS } from "../../src/games/sual/logic";
 import { getPref, setPref } from "../../src/lib/prefs";
 import { color } from "../../src/theme";
+import { useStartMode } from "../../src/games/shared/startMode";
 
 /** 20 sual: "Botla" or "Eyni ekran", then the settings (the site's defaults). */
 
@@ -22,7 +23,7 @@ function loadSettings(): Settings {
 export default function SualScreen() {
   const gameData = useGameData();
   const [settings, setSettings] = useState<Settings>(loadSettings);
-  const [mode, setMode] = useState<"solo" | "same" | null>(null);
+  const [mode, setMode, backFromSetup] = useStartMode();
   const [playing, setPlaying] = useState(0);
   const change = (next: Partial<Settings>) => {
     const value = { ...settings, ...next };
@@ -82,7 +83,7 @@ export default function SualScreen() {
       hint="Səhv təxmin də 1 sual sayılır · Məlumatı olmayan sual sayılmır"
       dataState={gameData}
       onStart={() => setPlaying((n) => n + 1)}
-      onBack={() => setMode(null)}
+      onBack={backFromSetup}
     />
   );
 }

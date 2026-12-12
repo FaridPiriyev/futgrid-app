@@ -7,6 +7,7 @@ import { DEFAULT_FORMATION, validFormation } from "../../src/games/auction/logic
 import { ModeScreen, NameFields, SetupScreen } from "../../src/games/shared/kit";
 import { getPref, setPref } from "../../src/lib/prefs";
 import { color } from "../../src/theme";
+import { useStartMode } from "../../src/games/shared/startMode";
 
 /** Açıq Artırma: "Bota qarşı" or "Eyni ekran", then the settings (the site's defaults). */
 
@@ -28,7 +29,7 @@ function loadSettings(): Settings {
 export default function AuksionScreen() {
   const gameData = useGameData();
   const [settings, setSettings] = useState<Settings>(loadSettings);
-  const [mode, setMode] = useState<"solo" | "same" | null>(null);
+  const [mode, setMode, backFromSetup] = useStartMode();
   const [playing, setPlaying] = useState(0);
   const change = (next: Partial<Settings>) => {
     const value = { ...settings, ...next };
@@ -96,7 +97,7 @@ export default function AuksionScreen() {
       dataState={gameData}
       startDisabled={!ready}
       onStart={() => setPlaying((n) => n + 1)}
-      onBack={() => setMode(null)}
+      onBack={backFromSetup}
     />
   );
 }
