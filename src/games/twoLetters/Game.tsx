@@ -23,6 +23,7 @@ import { findByFullName } from "../shared/search";
 import { LETTERS, PENALTY, countFor, examples, hasLetters, highlight, letterOptions, type Difficulty } from "./logic";
 import { ShareButton } from "../../share/ShareButton";
 import { verdictForRun } from "../../share/types";
+import { cue, useCountdownTicks } from "../../lib/sound";
 
 /**
  * İki hərf, as on the site (components/games/ikiherf): "Botla" (BotLettersGame.jsx) — you pick
@@ -362,13 +363,13 @@ export function BotLettersGame({
   const guess = (p: RawPlayer) => {
     if (phase !== "play") return;
     if (found.some((f) => f.id === p.id)) {
-      setMessage({ bad: true, text: `${p.name} artıq yazılıb` });
+      setMessage(cue({ bad: true, text: `${p.name} artıq yazılıb` }));
       setShake((n) => n + 1);
       buzz("error");
       return;
     }
     if (!hasLetters(data, p, letters[0]!, letters[1]!)) {
-      setMessage({ bad: true, text: `${p.name} adında hər iki hərf yoxdur` });
+      setMessage(cue({ bad: true, text: `${p.name} adında hər iki hərf yoxdur` }));
       setShake((n) => n + 1);
       setPenalty((n) => n + 1);
       setLeft((n) => Math.max(0, n - PENALTY));
@@ -376,12 +377,12 @@ export function BotLettersGame({
       return;
     }
     setFound((f) => [...f, p]);
-    setMessage({ bad: false, text: `${p.name} ✓` });
+    setMessage(cue({ bad: false, text: `${p.name} ✓` }));
     buzz("success");
   };
 
   const unknown = (text: string) => {
-    setMessage({ bad: true, text: `“${text}” tanınmadı. Soyadını düzgün yaz.` });
+    setMessage(cue({ bad: true, text: `“${text}” tanınmadı. Soyadını düzgün yaz.` }));
     setShake((n) => n + 1);
     buzz("error");
   };
@@ -606,6 +607,7 @@ export function DuelLettersGame({
     buzz("success");
   };
   const [left, setLeft] = useCountdown(seconds, turnId, phase === "play", () => endRound(other(turn), "time"));
+  useCountdownTicks(left, phase === "play");
 
   useEffect(() => {
     if (!message) return;
@@ -629,13 +631,13 @@ export function DuelLettersGame({
   const guess = (p: RawPlayer) => {
     if (phase !== "play") return;
     if (used.some((u) => u.player.id === p.id)) {
-      setMessage({ bad: true, text: `${p.name} artıq yazılıb` });
+      setMessage(cue({ bad: true, text: `${p.name} artıq yazılıb` }));
       setShake((n) => n + 1);
       buzz("error");
       return;
     }
     if (!hasLetters(data, p, letters[0]!, letters[1]!)) {
-      setMessage({ bad: true, text: `${p.name} adında hər iki hərf yoxdur` });
+      setMessage(cue({ bad: true, text: `${p.name} adında hər iki hərf yoxdur` }));
       setShake((n) => n + 1);
       setPenalty((n) => n + 1);
       setLeft((n) => Math.max(0, n - PENALTY));
@@ -643,14 +645,14 @@ export function DuelLettersGame({
       return;
     }
     setUsed((u) => [...u, { player: p, side: turn }]);
-    setMessage({ bad: false, text: `${p.name} ✓ · Növbə: ${names[other(turn)]}` });
+    setMessage(cue({ bad: false, text: `${p.name} ✓ · Növbə: ${names[other(turn)]}` }));
     setTurn(other(turn));
     setTurnId((n) => n + 1);
     buzz("success");
   };
 
   const unknown = (text: string) => {
-    setMessage({ bad: true, text: `“${text}” tanınmadı. Soyadını düzgün yaz.` });
+    setMessage(cue({ bad: true, text: `“${text}” tanınmadı. Soyadını düzgün yaz.` }));
     setShake((n) => n + 1);
     buzz("error");
   };

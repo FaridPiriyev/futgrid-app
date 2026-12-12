@@ -52,6 +52,7 @@ import {
 import { searchClubs } from "../shared/search";
 import { verdictFor } from "../../share/types";
 import { caps } from "../../lib/text";
+import { cue, play } from "../../lib/sound";
 
 /**
  * Klubları sırala, as on the site (components/games/sirala/ClubOrderGame.jsx): 10 players, one
@@ -180,10 +181,11 @@ export function ClubOrderGame({
     setResults((r) => [...r, { player: target, found: n, total: path.length }]);
     setStatus(n === path.length ? "won" : "lost");
     buzz(n === path.length ? "success" : "error");
+    play(n === path.length ? "win" : "lose");
   };
 
   const fail = (text: string) => {
-    setMessage({ type: "bad", text });
+    setMessage(cue({ type: "bad", text }));
     setShake((n) => n + 1);
     const m = mistakes + 1;
     setMistakes(m);
@@ -197,7 +199,7 @@ export function ClubOrderGame({
     if (res === "hit") {
       const next = filled.map((v, i) => (i === active ? true : v));
       setFilled(next);
-      setMessage({ type: "ok", text: `${club.name} — düzdür!` });
+      setMessage(cue({ type: "ok", text: `${club.name} — düzdür!` }));
       if (next.every(Boolean)) finishRound(next);
       else {
         tap();
@@ -206,7 +208,7 @@ export function ClubOrderGame({
       return;
     }
     if (res === "used") {
-      setMessage({ type: "info", text: `${club.name} artıq yerləşdirilib` });
+      setMessage(cue({ type: "info", text: `${club.name} artıq yerləşdirilib` }));
       return;
     }
     if (res === "elsewhere") return fail(`${club.name} onun karyerasında var, amma başqa qutuda`);

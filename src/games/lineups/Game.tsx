@@ -39,6 +39,7 @@ import {
 } from "./logic";
 import { ShareButton } from "../../share/ShareButton";
 import { verdictFor } from "../../share/types";
+import { cue } from "../../lib/sound";
 
 /**
  * Heyəti xatırla, as on the site (components/games/heyet): pick the years and tournaments, then a
@@ -284,7 +285,7 @@ export function LineupGame({ match, sides, onNext, onList }: { match: FamousMatc
     next.add(key);
     setFound(next);
     setLastHit(key);
-    setMessage({ ok: true, text: `${name} ✓` });
+    setMessage(cue({ ok: true, text: `${name} ✓` }));
     setValue("");
     buzz("success");
   };
@@ -304,11 +305,11 @@ export function LineupGame({ match, sides, onNext, onList }: { match: FamousMatc
     buzz("error");
     setShake((n) => n + 1);
     if (slot === "many") {
-      setMessage({ ok: false, text: "Bir neçə oyunçuya uyğun gəlir, bir az da yaz" });
+      setMessage(cue({ ok: false, text: "Bir neçə oyunçuya uyğun gəlir, bir az da yaz" }));
       return;
     }
     const again = matcher(guess, new Set());
-    setMessage({ ok: false, text: again ? "Bu oyunçu artıq tapılıb" : `“${guess}” bu heyətdə yoxdur` });
+    setMessage(cue({ ok: false, text: again ? "Bu oyunçu artıq tapılıb" : `“${guess}” bu heyətdə yoxdur` }));
     if (!again) setMisses((m) => m + 1);
     setValue("");
   };

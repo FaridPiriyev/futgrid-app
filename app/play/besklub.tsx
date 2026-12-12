@@ -44,6 +44,7 @@ export default function BesKlubScreen() {
 
   return (
     <SetupScreen
+      whistle
       title="5 klub"
       image={require("../../assets/images/game8.webp")}
       line="5 klub gəlir. Ortaq klubları seç və onların hamısında oynamış futbolçunu yaz: 2 klub 2 xal, 3 klub 3 xal."

@@ -58,6 +58,7 @@ export default function SekilScreen() {
   const solo = mode === "solo";
   return (
     <SetupScreen
+      whistle
       title={solo ? "Kimdir bu? · Tək" : "Kimdir bu? · Eyni ekran"}
       image={IMAGE}
       line={

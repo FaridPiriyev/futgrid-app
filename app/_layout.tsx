@@ -7,6 +7,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider } from "../src/auth";
 import { loadGameData } from "../src/data/gameData";
 import { recordOpen } from "../src/lib/activity";
+import { preloadSounds } from "../src/lib/sound";
 import { color, fontFiles } from "../src/theme";
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -16,7 +17,10 @@ export default function RootLayout() {
 
   // Unpack the game data shortly after start, so a game opens at once later.
   useEffect(() => {
-    const timer = setTimeout(() => void loadGameData().catch(() => {}), 1500);
+    const timer = setTimeout(() => {
+      void loadGameData().catch(() => {});
+      preloadSounds();
+    }, 1500);
     return () => clearTimeout(timer);
   }, []);
 

@@ -25,6 +25,7 @@ import { playerMeta, searchPlayers } from "../shared/search";
 import { ANSWER_TIME, GRIDS, LAST_CALL, LOCK_TILES, pickPhoto, pointsFor, revealOrder, type Difficulty, type Era } from "./logic";
 import { ShareButton } from "../../share/ShareButton";
 import { verdictFor } from "../../share/types";
+import { play } from "../../lib/sound";
 
 /**
  * Kimdir bu?, as on the site (components/games/sekil): "Tək oyunçu" (PixelSolo.jsx) — the photo
@@ -178,6 +179,7 @@ export function SekilSolo({ data, settings, onSettings }: { data: GameData; sett
     setHistory(next);
     setPhase(round >= total ? "done" : "round");
     buzz(won ? "success" : "error");
+    play(round >= total ? "finish" : won ? "correct" : "reveal");
     if (round >= total) {
       const sum = next.reduce((n, h) => n + h.points, 0);
       if (sum > best) {
@@ -217,6 +219,7 @@ export function SekilSolo({ data, settings, onSettings }: { data: GameData; sett
     if (phase !== "play" || !ready || !player) return;
     if (p.id === player.id) return endRound(true);
     buzz("error");
+    play("wrong");
     setMessage(`${p.name} deyil. Cəza: bir xana da açıldı.`);
     setShake((n) => n + 1);
     setOpened((n) => Math.min(size, n + 1));

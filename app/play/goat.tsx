@@ -30,6 +30,7 @@ export default function GoatScreen() {
   for (let n = size; n >= 2; n /= 2) steps.push(roundName(n));
   return (
     <SetupScreen
+      whistle
       title="Tarixin ən yaxşısı"
       image={IMAGE}
       line="Hər dəfə iki əfsanə qarşılaşır, daha yaxşı hesab etdiyini seç. Qalib növbəti tura keçir, sonda tarixin ən yaxşısı qalır."

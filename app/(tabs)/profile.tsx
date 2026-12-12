@@ -1,10 +1,11 @@
 import { router, useFocusEffect } from "expo-router";
-import { ChevronRight, FileText, Flame, Info, LogOut, Mail, ShieldCheck, Trophy, UserRound } from "lucide-react-native";
+import { ChevronRight, FileText, Flame, Info, LogOut, Mail, ShieldCheck, Trophy, UserRound, Volume2, VolumeX } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { useAuth } from "../../src/auth";
 import { PLAY_ROUTES, findGame } from "../../src/catalog";
 import { bestStreakOf, readActivity, streakOf, type Activity } from "../../src/lib/activity";
+import { setSoundEnabled, useSoundEnabled } from "../../src/lib/sound";
 import { caps, groupDigits } from "../../src/lib/text";
 import { SOCIALS, openUrl, writeToUs } from "../../src/links";
 import { color, font, radius } from "../../src/theme";
@@ -90,6 +91,7 @@ export default function Account() {
         {status === "signed" ? (
           <Row Icon={Trophy} label="Reytinq cədvəli" onPress={() => router.navigate("/")} />
         ) : null}
+        <SoundRow />
         <Row Icon={Info} label="Haqqımızda" onPress={() => router.push("/legal/about")} />
         <Row Icon={ShieldCheck} label="Məxfilik siyasəti" onPress={() => router.push("/legal/privacy")} />
         <Row Icon={FileText} label="İstifadə şərtləri" onPress={() => router.push("/legal/terms")} />
@@ -187,6 +189,26 @@ function Statistics({ activity }: { activity: Activity }) {
   );
 }
 
+/** Sound effects on/off, the same switch as the speaker in the games. */
+function SoundRow() {
+  const on = useSoundEnabled();
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityState={{ checked: on }}
+      accessibilityLabel="Səs effektləri"
+      onPress={() => setSoundEnabled(!on)}
+      style={({ pressed }) => [s.item, pressed && { backgroundColor: color.deep }]}
+    >
+      {on ? <Volume2 size={20} color={color.soft} /> : <VolumeX size={20} color={color.soft} />}
+      <Text style={s.itemText}>Səs effektləri</Text>
+      <View style={[s.switch, on && s.switchOn]}>
+        <View style={[s.knob, on && s.knobOn]} />
+      </View>
+    </Pressable>
+  );
+}
+
 function Stat({ label, value, tint = color.ink }: { label: string; value: string; tint?: string }) {
   return (
     <View style={s.stat}>
@@ -273,6 +295,10 @@ const s = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: color.line,
   },
+  switch: { width: 46, height: 28, borderRadius: 14, padding: 3, backgroundColor: color.deep, borderWidth: 1, borderColor: color.lineStrong },
+  switchOn: { backgroundColor: color.accent, borderColor: color.accent },
+  knob: { width: 20, height: 20, borderRadius: 10, backgroundColor: color.muted },
+  knobOn: { backgroundColor: color.ink, transform: [{ translateX: 18 }] },
   itemText: { flex: 1, fontFamily: font.bodySemi, fontSize: 15, color: color.ink },
   socials: { flexDirection: "row", gap: 8, marginTop: 16 },
   social: {

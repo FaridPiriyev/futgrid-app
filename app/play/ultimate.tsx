@@ -49,6 +49,7 @@ export default function UltimateScreen() {
 
   return (
     <SetupScreen
+      whistle
       title="Ultimate 11"
       image={require("../../assets/images/game15.webp")}
       line="11 raund. Hər raundda KOMANDA və DÖVR barabanı fırlanır, o komandada o illərdə oynamış futbolçulardan birini heyətinə götürürsən."

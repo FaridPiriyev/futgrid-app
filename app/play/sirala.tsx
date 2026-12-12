@@ -46,6 +46,7 @@ export default function SiralaScreen() {
 
   return (
     <SetupScreen
+      whistle
       title="Klubları sırala"
       image={require("../../assets/images/game9.webp")}
       line="Futbolçu gəlir, qutular onun klublarının sayı qədərdir. Qutuya toxun və o sıradakı klubu yaz."

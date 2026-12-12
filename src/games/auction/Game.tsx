@@ -50,6 +50,7 @@ import {
   type Team,
 } from "./logic";
 import { ShareButton } from "../../share/ShareButton";
+import { play } from "../../lib/sound";
 
 /**
  * Açıq Artırma, as on the site (components/games/auksion): "Bota qarşı" and "Eyni ekran". On a
@@ -278,7 +279,10 @@ function TimerRing({ remaining, total }: { remaining: number; total: number }) {
   const secs = Math.ceil(remaining / 1000);
   const last = useRef(secs);
   useEffect(() => {
-    if (secs !== last.current && secs > 0 && secs <= 3) tap();
+    if (secs !== last.current && secs > 0 && secs <= 3) {
+      tap();
+      play(secs <= 3 ? "tickUrgent" : "tick");
+    }
     last.current = secs;
   }, [secs]);
   return (
@@ -681,11 +685,18 @@ export function AuctionGame({ data, mode, settings, names, onSettings }: { data:
   const bids = state.lot?.history?.length ?? 0;
   const sales = state.log.length;
   useEffect(() => {
-    if (bids) tap();
+    if (!bids) return;
+    tap();
+    play("coin");
   }, [bids]);
   useEffect(() => {
-    if (sales) buzz("success");
+    if (!sales) return;
+    buzz("success");
+    play("gavel");
   }, [sales]);
+  useEffect(() => {
+    if (done) play("finish");
+  }, [done]);
 
   useEffect(() => {
     if (done) return;

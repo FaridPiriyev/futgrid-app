@@ -14,6 +14,7 @@ import { saveResult } from "./history";
 import { matchesIn, pairOf, photoIndex, pick, roundName, standings, startBracket, type Bracket, type Standings } from "./logic";
 import type { GoatPlayer } from "./players";
 import { ShareButton } from "../../share/ShareButton";
+import { play } from "../../lib/sound";
 
 /**
  * Tarixin ən yaxşısı, as on the site (components/games/goat): two legends at a time, tap the
@@ -254,6 +255,7 @@ export function GoatGame({ data, size, onSettings }: { data: GameData; size: num
   const choose = (winner: GoatPlayer) => {
     if (chosen || state.champion || !pair) return;
     tap();
+    play("tap");
     setChosen(winner.id);
     timer.current = setTimeout(() => {
       const loser = pair.find((p) => p.id !== winner.id);

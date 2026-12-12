@@ -58,6 +58,7 @@ import {
   type XoxGrid,
 } from "./logic";
 import { verdictFor } from "../../share/types";
+import { cue, useCountdownTicks } from "../../lib/sound";
 
 /**
  * Futbol X0X, as on the site (components/games/x0x): "Tək oyunçu" (X0XSolo.jsx) fills the grid
@@ -392,10 +393,10 @@ export function X0XSolo({ data, settings, onSettings }: { data: GameData; settin
       next[cell] = { mark: "solo", playerId: player.id, name: player.name };
       if (!daily) answers.current = [...answers.current, { round: cell, playerId: player.id, ms: Math.max(0, Date.now() - lastMove.current) }];
       setBoard(next);
-      setFeedback({ type: "ok", text: `${player.name} düzgündür!` });
+      setFeedback(cue({ type: "ok", text: `${player.name} düzgündür!` }));
       buzz("success");
     } else {
-      setFeedback({ type: "wrong", text: status === "used" ? `${player.name} artıq istifadə olunub.` : `${player.name} bu xanaya uyğun deyil.` });
+      setFeedback(cue({ type: "wrong", text: status === "used" ? `${player.name} artıq istifadə olunub.` : `${player.name} bu xanaya uyğun deyil.` }));
       buzz("error");
     }
     if (isFull(next) || remaining <= 0) finish(next);
@@ -475,6 +476,7 @@ export function X0XSolo({ data, settings, onSettings }: { data: GameData; settin
             )
           }
           againLabel="CAVABLARA BAX"
+          sound="finish"
           share={{
             kind: "solo",
             game: "x0x",
@@ -572,7 +574,7 @@ export function X0XMatch({ data, settings, onSettings }: { data: GameData; setti
   const nextTurn = (text?: string, type: "ok" | "wrong" | "info" = "info") => {
     setActiveCell(null);
     setChoices([]);
-    if (text) setFeedback({ type, text });
+    if (text) setFeedback(cue({ type, text }));
     setTurn((t) => otherMark(t));
     setTurnId((n) => n + 1);
   };
@@ -581,6 +583,7 @@ export function X0XMatch({ data, settings, onSettings }: { data: GameData; setti
     buzz("error");
     nextTurn(`Vaxt bitdi. Növbə: ${names[otherMark(turn)]}.`, "wrong");
   });
+  useCountdownTicks(timeLeft, Boolean(grid) && !roundOver && settings.timer > 0);
 
   const search = useCallback((q: string) => searchPlayers(data, q), [data]);
 
@@ -752,6 +755,7 @@ export function X0XMatch({ data, settings, onSettings }: { data: GameData; setti
           subtitle={`Hesab: ${names.X} ${wins.X} – ${wins.O} ${names.O}`}
           note={null}
           againLabel="NÖVBƏTİ RAUND"
+          sound="finish"
           share={{
             kind: "duel",
             game: "x0x",

@@ -40,6 +40,7 @@ import {
 import { playerMeta, searchPlayers } from "../shared/search";
 import { DIFFICULTIES, PENALTY, STEPS, buildPyramid, examplesForLevel, fits, type Difficulty, type PyramidLevel } from "./logic";
 import { verdictFor } from "../../share/types";
+import { cue, play, useCountdownTicks } from "../../lib/sound";
 
 /**
  * Piramida, as on the site (components/games/piramida/PyramidGame.jsx): five levels from the
@@ -109,6 +110,7 @@ export function PyramidGame({ data, difficulty, seconds, onSettings }: { data: G
   const [left, setLeft] = useCountdown(seconds, `${setup?.startedAt}-${current}`, Boolean(setup?.levels) && status === "play", () =>
     setStatus("lost"),
   );
+  useCountdownTicks(left, Boolean(setup?.levels) && status === "play");
 
   useEffect(() => {
     if (!message) return;
@@ -123,6 +125,7 @@ export function PyramidGame({ data, difficulty, seconds, onSettings }: { data: G
     if (status === "play" || !setup || finished.current) return;
     finished.current = true;
     buzz(status === "won" ? "success" : "error");
+    play(status === "won" ? "win" : "lose");
     if (found > best) {
       setBest(found);
       setNewRecord(true);
@@ -163,13 +166,13 @@ export function PyramidGame({ data, difficulty, seconds, onSettings }: { data: G
     if (status !== "play") return;
     const mine = answers[current]!;
     if (mine.some((x) => x.id === p.id)) {
-      setMessage({ bad: true, text: `${p.name} artıq yazılıb` });
+      setMessage(cue({ bad: true, text: `${p.name} artıq yazılıb` }));
       setShake((n) => n + 1);
       buzz("error");
       return;
     }
     if (!fits(level, p.id)) {
-      setMessage({ bad: true, text: `${p.name} bu şərtə uyğun deyil` });
+      setMessage(cue({ bad: true, text: `${p.name} bu şərtə uyğun deyil` }));
       setShake((n) => n + 1);
       setPenalty((n) => n + 1);
       setLeft((n) => Math.max(0, n - PENALTY));
@@ -180,7 +183,7 @@ export function PyramidGame({ data, difficulty, seconds, onSettings }: { data: G
     sent.current = [...sent.current, { round: current, playerId: p.id }];
     setAnswers((all) => all.map((a, i) => (i === current ? nextMine : a)));
     if (nextMine.length < level.need) {
-      setMessage({ bad: false, text: `${p.name} ✓` });
+      setMessage(cue({ bad: false, text: `${p.name} ✓` }));
       buzz("success");
       return;
     }
@@ -190,7 +193,7 @@ export function PyramidGame({ data, difficulty, seconds, onSettings }: { data: G
     }
     buzz("success");
     setCurrent((c) => c + 1);
-    setMessage({ bad: false, text: `Səviyyə ${current + 1} tamamlandı!` });
+    setMessage(cue({ bad: false, text: `Səviyyə ${current + 1} tamamlandı!` }));
   };
 
   const missing = status === "lost" ? examplesForLevel(gameData, level, answers[current]!.map((p) => p.id), level.need) : [];

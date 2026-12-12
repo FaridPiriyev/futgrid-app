@@ -28,6 +28,7 @@ import {
 } from "./logic";
 import { ShareButton } from "../../share/ShareButton";
 import type { ShareData } from "../../share/types";
+import { play } from "../../lib/sound";
 
 /**
  * Daily mode: same puzzle as futgrid.az, one surname a day per difficulty. The server checks
@@ -187,6 +188,7 @@ export function DailyWordle({
       input.clear();
       setPref(offlineKey(daily.date, difficulty), next);
       const won = word === offline;
+      play(won ? "win" : next.length >= MAX_TRIES ? "lose" : "reveal");
       if (won || next.length >= MAX_TRIES) {
         setAnswer(offline);
         setTimeout(() => buzz(won ? "success" : "error"), revealMs);
@@ -203,6 +205,7 @@ export function DailyWordle({
       setRows((prev) => [...prev, { word: result.word, marks: result.marks }]);
       input.clear();
       if (result.answer) setAnswer(result.answer);
+      play(result.finished ? (result.solved ? "win" : "lose") : "reveal");
       if (result.finished) setTimeout(() => buzz(result.solved ? "success" : "error"), revealMs);
     } catch (error) {
       const e = error instanceof ApiError ? error : new ApiError("UNKNOWN", "");

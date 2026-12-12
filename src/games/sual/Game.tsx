@@ -25,6 +25,7 @@ import {
   type SideKey,
 } from "./logic";
 import { ShareButton } from "../../share/ShareButton";
+import { cue, play } from "../../lib/sound";
 
 /**
  * 20 sual, as on the site (components/games/sual): "Tək oyunçu" (SualSolo.jsx) — the bot hides a
@@ -250,6 +251,7 @@ export function SualSolo({ data, settings, onSettings }: { data: GameData; setti
       setItems((list) => [...list, { id: `g-${p.id}`, text: `${p.name}?`, answer: true, kind: "guess" }]);
       setPhase("won");
       buzz("success");
+      play("win");
       if (!best || n < best) {
         setPref(bestKey(settings), n);
         setBest(n);
@@ -258,7 +260,7 @@ export function SualSolo({ data, settings, onSettings }: { data: GameData; setti
       return;
     }
     setItems((list) => [...list, { id: `g-${p.id}`, text: `${p.name}?`, answer: false, kind: "guess" }]);
-    setMessage({ bad: true, text: `${p.name} deyil. Səhv təxmin də 1 sual sayılır.` });
+    setMessage(cue({ bad: true, text: `${p.name} deyil. Səhv təxmin də 1 sual sayılır.` }));
     setShake((n) => n + 1);
     buzz("error");
   };
@@ -475,12 +477,12 @@ export function SualDuo({ data, settings, names, onSettings }: { data: GameData;
     setItems(nextItems);
     setFound(nextFound);
     if (entry.answer === null) {
-      setMessage({ tone: "muted", text: "Bu barədə məlumat yoxdur, sual sayılmadı. Yenə sən soruş." });
+      setMessage(cue({ tone: "muted", text: "Bu barədə məlumat yoxdur, sual sayılmadı. Yenə sən soruş." }));
       return;
     }
     setLock(true);
     buzz(entry.answer ? "success" : "error");
-    setMessage({ tone: entry.answer ? "good" : "bad", text: isFound ? `${names[turn]} tapdı!` : `${entry.text} ${entry.answer ? "Bəli" : "Xeyr"}` });
+    setMessage(cue({ tone: entry.answer ? "good" : "bad", text: isFound ? `${names[turn]} tapdı!` : `${entry.text} ${entry.answer ? "Bəli" : "Xeyr"}` }));
     timer.current = setTimeout(() => {
       setLock(false);
       setMessage(null);

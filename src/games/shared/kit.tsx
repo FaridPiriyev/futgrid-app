@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { Check, ChevronLeft, ClipboardList, Search, Timer, Trophy, X } from "lucide-react-native";
+import { Check, ChevronLeft, ClipboardList, Search, Timer, Trophy, Volume2, VolumeX, X } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
@@ -30,6 +30,7 @@ import { tap } from "../../ui/kit";
 import { POSITION_NAME, photoOf } from "../playerInfo";
 import { ShareButton } from "../../share/ShareButton";
 import type { ShareData } from "../../share/types";
+import { play, setSoundEnabled, useSoundEnabled, type SoundName } from "../../lib/sound";
 
 /**
  * Pieces the solo games share: header, photos and club logos, the answer search box, the
@@ -142,6 +143,24 @@ export function GameHeader({ title, right, onBack = goBack }: { title: string; r
       </Text>
       {right}
     </View>
+  );
+}
+
+/** Speaker button: sound effects on/off (the site's SoundToggle). */
+export function SoundButton() {
+  const on = useSoundEnabled();
+  const Icon = on ? Volume2 : VolumeX;
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityState={{ checked: on }}
+      accessibilityLabel={on ? "Səsi söndür" : "Səsi aç"}
+      hitSlop={8}
+      onPress={() => setSoundEnabled(!on)}
+      style={({ pressed }) => [k.back, pressed && { opacity: 0.7 }]}
+    >
+      <Icon size={21} color={on ? color.accentHi : color.faint} />
+    </Pressable>
   );
 }
 
@@ -534,6 +553,7 @@ export function SetupScreen({
   hint,
   dataState,
   onStart,
+  whistle = false,
   onBack,
   startDisabled,
   extraAction,
@@ -554,6 +574,8 @@ export function SetupScreen({
   hint: string;
   dataState: GameDataState;
   onStart: () => void;
+  /** Referee whistle when the game starts (the site does this in most games). */
+  whistle?: boolean;
   onBack?: () => void;
   startDisabled?: boolean;
   /** A second button under BAŞLA ("Oyunu özün seç"). */
@@ -564,7 +586,7 @@ export function SetupScreen({
   const allToggles = [...(toggle ? [toggle] : []), ...(toggles ?? [])];
   return (
     <View style={k.screen}>
-      <GameHeader title={title} onBack={onBack} />
+      <GameHeader title={title} onBack={onBack} right={<SoundButton />} />
       <ScrollView contentContainerStyle={k.setupBody} showsVerticalScrollIndicator={false}>
         <View style={k.hero}>
           <Image source={image} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityIgnoresInvertColors />
@@ -652,6 +674,7 @@ export function SetupScreen({
             disabled={!ready}
             onPress={() => {
               tap();
+              if (whistle) play("whistle");
               onStart();
             }}
             style={({ pressed }) => [k.start, pressed && { opacity: 0.85 }, !ready && { opacity: 0.6 }]}
@@ -696,7 +719,7 @@ export function ModeScreen<K extends string>({
   const insets = useSafeAreaInsets();
   return (
     <View style={k.screen}>
-      <GameHeader title={title} />
+      <GameHeader title={title} right={<SoundButton />} />
       <ScrollView contentContainerStyle={[k.setupBody, { paddingBottom: insets.bottom + 24 }]} showsVerticalScrollIndicator={false}>
         <View style={k.hero}>
           <Image source={image} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityIgnoresInvertColors />
@@ -714,6 +737,7 @@ export function ModeScreen<K extends string>({
               accessibilityLabel={mode.title}
               onPress={() => {
                 tap();
+                play("tap");
                 onPick(mode.key);
               }}
               style={({ pressed }) => [k.mode, pressed && k.pressed]}
@@ -937,7 +961,10 @@ export function ResultSheet({
   onAgain,
   onSettings,
   share,
+  sound = null,
 }: {
+  /** Played when the sheet opens (the site's ResultModal plays "finish" in some games). */
+  sound?: SoundName | null;
   eyebrow: string;
   eyebrowColor: string;
   title: string;
@@ -955,7 +982,8 @@ export function ResultSheet({
   const rise = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     Animated.timing(rise, { toValue: 1, duration: 320, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-  }, [rise]);
+    if (sound) play(sound);
+  }, [rise]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <View style={StyleSheet.absoluteFill}>
       <Animated.View style={[k.backdrop, { opacity: rise }]} />

@@ -49,6 +49,7 @@ import {
 } from "./logic";
 import { verdictForRun } from "../../share/types";
 import { caps } from "../../lib/text";
+import { cue, useCountdownTicks } from "../../lib/sound";
 
 /**
  * 5 klub, as on the site (components/games/besklub/FiveClubsGame.jsx): five clubs spin in,
@@ -165,6 +166,8 @@ export function FiveClubsGame({
     return list;
   }, [setup]);
 
+  useCountdownTicks(left, Boolean(setup) && !over);
+
   // Clock.
   useEffect(() => {
     if (!setup || over || spinning) return;
@@ -235,7 +238,7 @@ export function FiveClubsGame({
     if (over) return;
     const res = checkGuess(chosen, new Set(found.map((f) => f.player.id)), p, clubs);
     if (!res.ok) {
-      setMessage({ bad: true, text: res.text });
+      setMessage(cue({ bad: true, text: res.text }));
       setShake((n) => n + 1);
       buzz("error");
       return;
@@ -243,7 +246,7 @@ export function FiveClubsGame({
     answers.current = [...answers.current, { round: found.length, playerId: p.id }];
     setFound((list) => [{ player: p, clubs: res.clubs, count: res.clubs.length }, ...list]);
     setSelected([]);
-    setMessage({ bad: false, text: `+${res.clubs.length} xal · ${p.name}` });
+    setMessage(cue({ bad: false, text: `+${res.clubs.length} xal · ${p.name}` }));
     setFlash((fl) => {
       const n = { ...fl };
       for (const c of res.clubs) n[c.id] = (n[c.id] ?? 0) + 1;

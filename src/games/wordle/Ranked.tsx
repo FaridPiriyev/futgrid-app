@@ -26,6 +26,7 @@ import { Grid, HowToPlay, Keyboard, revealTime, s as board, useTileSize, useWord
 import { DIFFICULTIES, MAX_TRIES, isSolved, keyStates, type Difficulty, type Mark, type Row } from "./logic";
 import { ShareButton } from "../../share/ShareButton";
 import type { ShareData } from "../../share/types";
+import { play } from "../../lib/sound";
 
 /**
  * Ranked mode: one word per server session. The server gives a seed, the app builds the same
@@ -207,6 +208,7 @@ export function RankedWordle({
     setRows(next);
     input.clear();
     const won = word === game.word;
+    play(won ? "win" : next.length >= MAX_TRIES ? "lose" : "reveal");
     if (won || next.length >= MAX_TRIES) {
       setPhase("sending");
       setTimeout(() => {

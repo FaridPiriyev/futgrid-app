@@ -12,6 +12,7 @@ import { countryEmoji, countryLabel } from "../shared/labels";
 import { BarButton, ClubLogo, Flag, GameHeader, Photo, k } from "../shared/kit";
 import { ROUNDS, buildCombos, comboEra, isComplete, newLineup, place, spin, swapSlots, teamScore, verdict, type Combo, type Round, type Slot, type UClub, type UPlayer } from "./logic";
 import { ShareButton } from "../../share/ShareButton";
+import { play } from "../../lib/sound";
 
 /**
  * Ultimate 11, as on the site (components/games/ultimate/UltimateGame.jsx): the club and era reels
@@ -378,6 +379,7 @@ export function UltimateGame({ data, formation, difficulty, onAgain, onSettings 
     setLineup(next);
     setLastSeat(seatIndex);
     setSelected(null);
+    play(isComplete(next) ? "finish" : "pop");
     if (isComplete(next)) {
       buzz("success");
       return;

@@ -58,6 +58,7 @@ export default function SualScreen() {
   const solo = mode === "solo";
   return (
     <SetupScreen
+      whistle
       title={solo ? "20 sual · Botla" : "20 sual · Eyni ekran"}
       image={IMAGE}
       line={

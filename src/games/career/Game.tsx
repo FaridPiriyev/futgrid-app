@@ -52,6 +52,7 @@ import {
   type Difficulty,
 } from "./logic";
 import { verdictFor } from "../../share/types";
+import { play } from "../../lib/sound";
 
 /**
  * Karyera yolu, as on the site (components/games/karyera/CareerGame.jsx): 10 players, the clubs
@@ -162,6 +163,7 @@ export function CareerGame({ data, difficulty, onSettings }: { data: GameData; d
     setResults((r) => [...r, { player: target, points }]);
     setStatus(points ? "right" : "lost");
     buzz(points ? "success" : "error");
+    play(points ? "correct" : "wrong");
   };
 
   const guess = (p: RawPlayer) => {

@@ -74,6 +74,7 @@ export default function IkiHerfScreen() {
   const solo = mode === "solo";
   return (
     <SetupScreen
+      whistle
       title={solo ? "İki hərf · Botla" : "İki hərf · Eyni ekran"}
       image={IMAGE}
       line={

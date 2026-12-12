@@ -38,6 +38,7 @@ import {
 } from "./logic";
 import { ShareButton } from "../../share/ShareButton";
 import { verdictForRun, type ShareData } from "../../share/types";
+import { play } from "../../lib/sound";
 
 /** Ardıcıl bu qədər düzgün cavab +1 reytinq verir (server: SOLO_RUN). */
 export const RUN_FOR_POINT: Record<Difficulty, number> = { easy: 4, normal: 3, hard: 2 };
@@ -347,6 +348,7 @@ function ResultSheet({
   onSettings: () => void;
 }) {
   const insets = useSafeAreaInsets();
+  useEffect(() => play("finish"), []);
   return (
     <View style={StyleSheet.absoluteFill}>
       <View style={s.backdrop} />
@@ -507,6 +509,7 @@ export function CompareGame({ data, difficulty, onSettings }: { data: GameData; 
   const guess = (dir: Direction) => {
     if (!game || game.phase !== "guess") return;
     const ok = isCorrect(game.round.a, game.round.b, dir);
+    play(ok ? ((game.streak + 1) % 5 === 0 ? "streak" : "correct") : "wrong");
     if (ok) {
       if ((game.streak + 1) % 5 === 0) buzz("success");
       else tap();
@@ -705,6 +708,7 @@ export function LineGame({ data, difficulty, onSettings }: { data: GameData; dif
     const ok = dir === answer;
     setPicked(dir);
     setPhase(ok ? "right" : "wrong");
+    play(ok ? ((streak + 1) % 5 === 0 ? "streak" : "correct") : "wrong");
     if (ok) {
       if ((streak + 1) % 5 === 0) buzz("success");
       else tap();

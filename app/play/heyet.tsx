@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FamousMatch } from "../../src/core";
 import { useGameData } from "../../src/data/gameData";
 import { LineupFilters, LineupGame, MatchList, loadFilter, pickRandom, saveFilter } from "../../src/games/lineups/Game";
 import { gamesOf, type Filter, type Side } from "../../src/games/lineups/logic";
 import { SetupScreen } from "../../src/games/shared/kit";
+import { play } from "../../src/lib/sound";
 
 /** Heyəti xatırla: years and tournaments, then a random match or one from the list. */
 
@@ -30,6 +31,13 @@ export default function HeyetScreen() {
     setRound((r) => r + 1);
     setStage("game");
   };
+
+  // The site's whistle when the page switches from the setup to the game.
+  const wasGame = useRef(false);
+  useEffect(() => {
+    if (stage === "game" && !wasGame.current) play("whistle");
+    wasGame.current = stage === "game";
+  }, [stage]);
 
   if (data && stage === "game" && game) {
     return <LineupGame key={round} match={game.match} sides={game.sides} onNext={random} onList={() => setStage("list")} />;

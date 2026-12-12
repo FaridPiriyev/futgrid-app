@@ -15,6 +15,7 @@ import { BarButton, CategoryMark, GameHeader, PlayerRow, RatingNote, ResultSheet
 import { playerMeta, searchEntities, searchPlayers } from "../shared/search";
 import { pairProblem, randomPair, type Difficulty, type Era, type Pair, type Target } from "./logic";
 import { verdictFor } from "../../share/types";
+import { cue } from "../../lib/sound";
 
 /**
  * Ortaq oyunçu, as on the site (components/games/ortaq): "Tək oyunçu" (OrtaqSolo.jsx) — the system
@@ -331,12 +332,12 @@ export function OrtaqSolo({ data, settings, onSettings }: { data: GameData; sett
       setStats((s) => ({ ...s, correct: s.correct + 1 }));
       setFound(player);
       setPhase("done");
-      setFeedback({ tone: "ok", text: "Düzdür! +1 xal" });
+      setFeedback(cue({ tone: "ok", text: "Düzdür! +1 xal" }));
       buzz("success");
     } else {
       setScore((s) => s - 1);
       setStats((s) => ({ ...s, wrong: s.wrong + 1 }));
-      setFeedback({ tone: "wrong", text: `${player.name} ortaq oyunçu deyil. −1 xal` });
+      setFeedback(cue({ tone: "wrong", text: `${player.name} ortaq oyunçu deyil. −1 xal` }));
       setShake((n) => n + 1);
       buzz("error");
     }
@@ -345,7 +346,7 @@ export function OrtaqSolo({ data, settings, onSettings }: { data: GameData; sett
   const skip = () => {
     setStats((s) => ({ ...s, skipped: s.skipped + 1 }));
     setPhase("done");
-    setFeedback({ tone: "info", text: "Keçdin. Cavablar aşağıdadır." });
+    setFeedback(cue({ tone: "info", text: "Keçdin. Cavablar aşağıdadır." }));
   };
 
   const next = () => {
@@ -424,6 +425,7 @@ export function OrtaqSolo({ data, settings, onSettings }: { data: GameData; sett
           eyebrowColor={color.goldHi}
           title={`${score} xal`}
           subtitle={`${total} sualdan ${stats.correct} düz, ${stats.wrong} səhv cavab, ${stats.skipped} keçid.`}
+          sound="finish"
           share={{
             kind: "solo",
             game: "ortaq",
@@ -567,16 +569,16 @@ export function OrtaqVersus({ data, settings, names, onSettings }: { data: GameD
     setAnswerer(null);
     const issue = pairProblem(picks.A, picks.B);
     if (issue) {
-      setFeedback({ tone: "wrong", text: issue });
+      setFeedback(cue({ tone: "wrong", text: issue }));
       return;
     }
     if (!commonPlayers(gameData, picks.A!, picks.B!).length) {
       setPhase("done");
       setResult({ none: true });
-      setFeedback({ tone: "info", text: "Bu cütün ortaq oyunçusu yoxdur. Xal verilmir." });
+      setFeedback(cue({ tone: "info", text: "Bu cütün ortaq oyunçusu yoxdur. Xal verilmir." }));
       return;
     }
-    setFeedback({ tone: "info", text: "Kim birinci deyirsə, adını seçsin və oyunçunu yazsın." });
+    setFeedback(cue({ tone: "info", text: "Kim birinci deyirsə, adını seçsin və oyunçunu yazsın." }));
   };
 
   const answer = (player: RawPlayer) => {
@@ -595,12 +597,12 @@ export function OrtaqVersus({ data, settings, names, onSettings }: { data: GameD
       const penalty = count % 2 === 0;
       setWrongs((w) => ({ ...w, [answerer]: count }));
       if (penalty) setScore((s) => ({ ...s, [answerer]: s[answerer] - 1 }));
-      setFeedback({
+      setFeedback(cue({
         tone: "wrong",
         text: penalty
           ? `${names[answerer]}: ${player.name} ortaq oyunçu deyil. −1 xal`
           : `${names[answerer]}: ${player.name} ortaq oyunçu deyil. Xəbərdarlıq — növbəti səhv −1 xal`,
-      });
+      }));
       setShake((n) => n + 1);
       buzz("error");
       setAnswerer(null);
@@ -611,7 +613,7 @@ export function OrtaqVersus({ data, settings, names, onSettings }: { data: GameD
     setPhase("done");
     setResult({ none: false });
     setShowAnswers(true);
-    setFeedback({ tone: "info", text: "Heç kim tapmadı. Xal verilmir." });
+    setFeedback(cue({ tone: "info", text: "Heç kim tapmadı. Xal verilmir." }));
   };
 
   const startRound = (no: number, first: Side) => {
@@ -764,6 +766,7 @@ export function OrtaqVersus({ data, settings, names, onSettings }: { data: GameD
           subtitle={`Hesab: ${names.A} ${score.A} – ${score.B} ${names.B}`}
           note={null}
           againLabel="YENİ OYUN"
+          sound="finish"
           share={{
             kind: "duel",
             game: "ortaq",

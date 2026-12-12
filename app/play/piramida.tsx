@@ -35,6 +35,7 @@ export default function PiramidaScreen() {
 
   return (
     <SetupScreen
+      whistle
       title="Piramida"
       image={require("../../assets/images/game10.webp")}
       line="Piramida aşağıdan yuxarı qurulur: 5, 4, 3, 2, 1 futbolçu. Hər səviyyədə iki şərt var, məsələn Liverpool × İngiltərə."
