@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { leftoverText, signed, type SoloRating } from "../shared/soloRating";
 import { ArrowDown, ArrowUp, Check, ChevronLeft, Equal, Flame, Trophy, X } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, Animated, Easing, Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
@@ -40,8 +41,6 @@ import { ShareButton } from "../../share/ShareButton";
 import { verdictForRun, type ShareData } from "../../share/types";
 import { play } from "../../lib/sound";
 
-/** Ardıcıl bu qədər düzgün cavab +1 reytinq verir (server: SOLO_RUN). */
-export const RUN_FOR_POINT: Record<Difficulty, number> = { easy: 4, normal: 3, hard: 2 };
 
 const bestKey = (difficulty: Difficulty, line = false) => `yuksek:best:${difficulty}${line ? ":line" : ""}`;
 export const loadBest = (difficulty: Difficulty, line = false) => Number(getPref(bestKey(difficulty, line), 0)) || 0;
@@ -50,7 +49,7 @@ const saveBest = (difficulty: Difficulty, value: number, line = false) => setPre
 type Finish = {
   counted: boolean;
   reason: "session" | "unranked" | "flagged" | "daily_limit";
-  rating: { delta: number; after: number; overallAfter: number; overallDelta: number; streak: number; need: number } | null;
+  rating: SoloRating | null;
 };
 
 // ---- small pieces -------------------------------------------------------------------------------
@@ -304,24 +303,19 @@ function RatingNote({
   if (user && !user.emailVerified) return <Text style={s.sheetNote}>Reytinq qazanmaq üçün e-poçtunu təsdiqlə.</Text>;
   const rating = finish?.rating;
   if (!rating) return null;
-  if (rating.delta > 0) {
+  if (rating.delta) {
     return (
       <View style={s.rating}>
-        <Text style={s.ratingPlus}>+{rating.delta}</Text>
+        <Text style={[s.ratingPlus, rating.delta < 0 && { color: "#fca5a5" }]}>{signed(rating.delta)}</Text>
         <Text style={s.ratingText}>
           Yüksək/Aşağı reytinqi: {groupDigits(rating.after)} · Ümumi: {groupDigits(rating.overallAfter)}
         </Text>
       </View>
     );
   }
-  const left = Math.max(1, rating.need - rating.streak);
   return (
     <View style={s.rating}>
-      <Text style={s.ratingText}>
-        {rating.streak > 0
-          ? `Ardıcıl ${rating.streak}/${rating.need}. Daha ${left} düzgün cavab +1 reytinq verəcək.`
-          : `Seriya qırıldı, reytinq dəyişmədi. Ardıcıl ${rating.need} düzgün cavab +1 reytinq verir.`}
-      </Text>
+      <Text style={s.ratingText}>{leftoverText(rating)}</Text>
     </View>
   );
 }

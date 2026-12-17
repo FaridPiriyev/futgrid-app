@@ -368,7 +368,7 @@ export function HowToPlay({ length, ranked }: { length: number; ranked: boolean 
       ))}
       <Text style={[s.helpText, { color: color.faint }]}>
         {ranked
-          ? "Reytinqli: sözləri ardıcıl tap. Asanda 4, normalda 3, çətində 2 söz ardıcıl tapsan reytinqin +1 artır. Tapa bilmədiyin söz seriyanı sıfırlayır, reytinq azalmır. Mövqe əvvəldən görünür, ölkə 3-cü, klub 4-cü səhvdən sonra açılır."
+          ? "Reytinqli: tapdığın sözlər xal gətirir, tapa bilmədiklərin xal aparır. Asan: 5 söz +1, 2 tapılmayan −1. Normal: 3 və 3. Çətin: 2 və 4. Mövqe əvvəldən görünür, ölkə 3-cü, klub 4-cü səhvdən sonra açılır."
           : "Günün sözü: hər gün Bakı vaxtı ilə gecə yarısı yeni söz. Hamı eyni sözü axtarır, saytda da eyni oyundur."}
       </Text>
     </View>

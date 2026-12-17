@@ -19,7 +19,7 @@ import { cue } from "../../lib/sound";
 
 /**
  * Ortaq oyunçu, as on the site (components/games/ortaq): "Tək oyunçu" (OrtaqSolo.jsx) — the system
- * deals a club and a club or a country, name a player of both (+1, a wrong name costs nothing); "Eyni ekran"
+ * deals a club and a club or a country, name a player of both (+1; the rating rule is on the server); "Eyni ekran"
  * (OrtaqVersus.jsx) — each player secretly picks a card, they open together, the first to name a
  * common player gets +1, every 2nd wrong answer in a round −1.
  */
@@ -386,7 +386,7 @@ export function OrtaqSolo({ data, settings, onSettings }: { data: GameData; sett
           <View style={{ marginTop: 14, gap: 12 }}>
             {phase === "done" && found ? <FoundPlayer player={found} title="Düzgün cavab" /> : null}
             {phase === "done" ? <AnswerList answers={list} exclude={found?.id} /> : null}
-            {!(phase === "done" && found) ? <FeedbackLine feedback={feedback} fallback="Hər iki karta uyğun oyunçunu tap. Düz cavab +1 xal, səhv cavab xal aparmır." /> : null}
+            {!(phase === "done" && found) ? <FeedbackLine feedback={feedback} fallback="Hər iki karta uyğun oyunçunu tap." /> : null}
           </View>
         </ScrollView>
 

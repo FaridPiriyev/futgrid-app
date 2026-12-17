@@ -38,10 +38,12 @@ import { play, setSoundEnabled, useSoundEnabled, type SoundName } from "../../li
  */
 
 // ---- ranked session -------------------------------------------------------------------------------
+import { leftoverText, signed, type SoloRating } from "./soloRating";
+
 export type Finish = {
   counted: boolean;
   reason: "session" | "unranked" | "flagged" | "daily_limit";
-  rating: { delta: number; after: number; overallAfter: number; overallDelta: number; streak: number; need: number } | null;
+  rating: SoloRating | null;
 };
 
 export async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
@@ -926,24 +928,19 @@ export function RatingNote({
   if (user && !user.emailVerified) return <Text style={k.note}>Reytinq qazanmaq üçün e-poçtunu təsdiqlə.</Text>;
   const rating = finish?.rating;
   if (!rating) return null;
-  if (rating.delta > 0) {
+  if (rating.delta) {
     return (
       <View style={k.rating}>
-        <Text style={k.ratingPlus}>+{rating.delta}</Text>
+        <Text style={[k.ratingPlus, rating.delta < 0 && { color: "#fca5a5" }]}>{signed(rating.delta)}</Text>
         <Text style={k.ratingText}>
           {game} reytinqi: {groupDigits(rating.after)} · Ümumi: {groupDigits(rating.overallAfter)}
         </Text>
       </View>
     );
   }
-  const left = Math.max(1, rating.need - rating.streak);
   return (
     <View style={k.rating}>
-      <Text style={k.ratingText}>
-        {rating.streak > 0
-          ? `Ardıcıl ${rating.streak}/${rating.need}. Daha ${left} düzgün cavab +1 reytinq verəcək.`
-          : `Reytinq dəyişmədi. Ardıcıl ${rating.need} düzgün cavab +1 reytinq verir.`}
-      </Text>
+      <Text style={k.ratingText}>{leftoverText(rating)}</Text>
     </View>
   );
 }

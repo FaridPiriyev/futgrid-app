@@ -47,7 +47,7 @@ export function clubsOf(clubs: RawClub[], player: RawPlayer): RawClub[] {
 
 export type Check =
   | { ok: true; clubs: RawClub[] }
-  | { ok: false; text: string };
+  | { ok: false; wrong?: boolean; text: string };
 
 /** The site's guess check: at least two clubs chosen, not found before, played in all of them. */
 export function checkGuess(chosen: RawClub[], foundIds: Set<number>, player: RawPlayer, clubs: RawClub[]): Check {
@@ -55,7 +55,7 @@ export function checkGuess(chosen: RawClub[], foundIds: Set<number>, player: Raw
   if (foundIds.has(player.id)) return { ok: false, text: `${player.name} artıq yazılıb` };
   const played = new Set(clubsOf(clubs, player).map((c) => c.id));
   const missing = chosen.filter((c) => !played.has(c.id));
-  if (missing.length) return { ok: false, text: `${player.name} bu klubda oynamayıb: ${missing.map((c) => c.name).join(", ")}` };
+  if (missing.length) return { ok: false, wrong: true, text: `${player.name} bu klubda oynamayıb: ${missing.map((c) => c.name).join(", ")}` };
   return { ok: true, clubs: chosen };
 }
 

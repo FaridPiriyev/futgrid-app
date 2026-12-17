@@ -310,7 +310,10 @@ export function LineupGame({ match, sides, onNext, onList }: { match: FamousMatc
     }
     const again = matcher(guess, new Set());
     setMessage(cue({ ok: false, text: again ? "Bu oyunçu artıq tapılıb" : `“${guess}” bu heyətdə yoxdur` }));
-    if (!again) setMisses((m) => m + 1);
+    if (!again) {
+      setMisses((m) => m + 1);
+      if (rankedReady) answers.current = [...answers.current, { round: 0, playerName: guess.slice(0, 120) }];
+    }
     setValue("");
   };
 

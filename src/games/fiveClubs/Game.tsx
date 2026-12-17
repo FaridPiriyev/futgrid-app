@@ -237,13 +237,15 @@ export function FiveClubsGame({
   const guess = (p: RawPlayer) => {
     if (over) return;
     const res = checkGuess(chosen, new Set(found.map((f) => f.player.id)), p, clubs);
+    const clubIds = chosen.map((c) => c.id);
     if (!res.ok) {
+      if (res.wrong) answers.current = [...answers.current, { round: found.length, playerId: p.id, clubIds }];
       setMessage(cue({ bad: true, text: res.text }));
       setShake((n) => n + 1);
       buzz("error");
       return;
     }
-    answers.current = [...answers.current, { round: found.length, playerId: p.id }];
+    answers.current = [...answers.current, { round: found.length, playerId: p.id, clubIds }];
     setFound((list) => [{ player: p, clubs: res.clubs, count: res.clubs.length }, ...list]);
     setSelected([]);
     setMessage(cue({ bad: false, text: `+${res.clubs.length} xal · ${p.name}` }));

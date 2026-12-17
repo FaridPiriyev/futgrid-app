@@ -169,7 +169,6 @@ export function CareerGame({ data, difficulty, onSettings }: { data: GameData; d
   const guess = (p: RawPlayer) => {
     if (status !== "play") return;
     if (pathKey(gameData, p) === key) {
-      // Like the site: only a found player is sent (round, player, hints used).
       answers.current = [...answers.current, { round: idx, playerId: p.id, hints }];
       finishRound(roundPoints(hints));
       return;
@@ -177,8 +176,14 @@ export function CareerGame({ data, difficulty, onSettings }: { data: GameData; d
     const next = [...wrong, p];
     setWrong(next);
     setShake((n) => n + 1);
-    if (next.length >= MAX_WRONG) finishRound(0);
+    if (next.length >= MAX_WRONG) loseRound(p);
     else buzz("error");
+  };
+
+  // Like the site: a round lost after a wrong name is one wrong answer, "Bilmirəm" without a try is not.
+  const loseRound = (lastWrong?: RawPlayer) => {
+    if (lastWrong) answers.current = [...answers.current, { round: idx, playerId: lastWrong.id, hints }];
+    finishRound(0);
   };
 
   const next = () => {
@@ -284,7 +289,7 @@ export function CareerGame({ data, difficulty, onSettings }: { data: GameData; d
                 <Text style={s.points}>
                   İndi düzgün cavab: <Text style={s.pointsNum}>+{roundPoints(hints)} xal</Text>
                 </Text>
-                <Pressable accessibilityRole="button" hitSlop={8} onPress={() => finishRound(0)} style={s.skip}>
+                <Pressable accessibilityRole="button" hitSlop={8} onPress={() => loseRound(wrong[wrong.length - 1])} style={s.skip}>
                   <SkipForward size={15} color={color.muted} />
                   <Text style={s.skipText}>BİLMİRƏM</Text>
                 </Pressable>

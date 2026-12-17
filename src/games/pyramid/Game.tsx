@@ -172,6 +172,7 @@ export function PyramidGame({ data, difficulty, seconds, onSettings }: { data: G
       return;
     }
     if (!fits(level, p.id)) {
+      sent.current = [...sent.current, { round: current, playerId: p.id }];
       setMessage(cue({ bad: true, text: `${p.name} bu şərtə uyğun deyil` }));
       setShake((n) => n + 1);
       setPenalty((n) => n + 1);

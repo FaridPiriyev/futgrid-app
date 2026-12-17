@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ruleText } from "../../src/games/shared/soloRating";
 import { useGameData } from "../../src/data/gameData";
 import { ClubOrderGame, loadOrderBest } from "../../src/games/clubOrder/Game";
 import { DIFFICULTIES, LIVES, type Difficulty } from "../../src/games/career/logic";
@@ -61,7 +62,7 @@ export default function SiralaScreen() {
         value: settings.showYears,
         onChange: (showYears) => change({ showYears }),
       }}
-      hint="10 futbolçu, hər düzgün klub 1 xal"
+      hint={`10 futbolçu, hər düzgün klub 1 xal · ${ruleText(settings.difficulty)}`}
       dataState={gameData}
       onStart={() => setPlaying((n) => n + 1)}
     />

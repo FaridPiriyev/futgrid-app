@@ -29,23 +29,26 @@ function rankedClubs(data: GameData): RawClub[] {
 export interface FiveClubsAnswer {
   playerId: number;
   count: number;
+  clubIds: number[];
 }
 
 export function answersFor(data: GameData, clubs: RawClub[]): FiveClubsAnswer[] {
-  const counts = new Map<number, number>();
+  const played = new Map<number, number[]>();
   for (const club of clubs) {
     for (const id of data.playersByClub.get(club.id) ?? []) {
-      counts.set(id, (counts.get(id) ?? 0) + 1);
+      const list = played.get(id);
+      if (list) list.push(club.id);
+      else played.set(id, [club.id]);
     }
   }
-  return [...counts]
-    .filter(([, count]) => count >= 2)
-    .map(([id, count]) => ({ player: data.playersById.get(id), count }))
-    .filter((item): item is { player: RawPlayer; count: number } => Boolean(item.player))
+  return [...played]
+    .filter(([, clubIds]) => clubIds.length >= 2)
+    .map(([id, clubIds]) => ({ player: data.playersById.get(id), count: clubIds.length, clubIds }))
+    .filter((item): item is { player: RawPlayer; count: number; clubIds: number[] } => Boolean(item.player))
     .sort(
       (a, b) => b.count - a.count || playerFame(b.player) - playerFame(a.player),
     )
-    .map((item) => ({ playerId: item.player.id, count: item.count }));
+    .map((item) => ({ playerId: item.player.id, count: item.count, clubIds: item.clubIds }));
 }
 
 function poolFor(data: GameData, difficulty: string): { core: RawClub[]; wide: RawClub[] } {
@@ -119,9 +122,11 @@ export function verifyFiveClubsAnswer(puzzle: Puzzle, answer: Answer): boolean {
   const clubIds = (puzzle.clubs as { id: number }[]).map((club) => club.id);
   const target = (puzzle as unknown as { clubPlayers?: Map<number, Set<number>> }).clubPlayers;
   if (target) return (target.get(playerId)?.size ?? 0) >= 2;
-  return (puzzle.answers as FiveClubsAnswer[]).some(
-    (entry) => entry.playerId === playerId && entry.count >= Math.min(2, clubIds.length),
-  );
+  const entry = (puzzle.answers as FiveClubsAnswer[]).find((item) => item.playerId === playerId);
+  if (!entry || entry.count < Math.min(2, clubIds.length)) return false;
+  // The clubs the player picked on screen, when sent: naming someone who never played for one of
+  // them is a wrong answer even if he fits two other clubs.
+  return !answer.clubIds?.length || answer.clubIds.every((id) => entry.clubIds.includes(id));
 }
 
 export function scoreFiveClubs(puzzle: Puzzle, answers: Answer[]): ScoreBreakdown {

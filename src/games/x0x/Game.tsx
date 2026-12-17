@@ -396,6 +396,8 @@ export function X0XSolo({ data, settings, onSettings }: { data: GameData; settin
       setFeedback(cue({ type: "ok", text: `${player.name} düzgündür!` }));
       buzz("success");
     } else {
+      // A player already on the board only costs a try, it is not a wrong answer.
+      if (!daily && status === "wrong") answers.current = [...answers.current, { round: cell, playerId: player.id, ms: Math.max(0, Date.now() - lastMove.current) }];
       setFeedback(cue({ type: "wrong", text: status === "used" ? `${player.name} artıq istifadə olunub.` : `${player.name} bu xanaya uyğun deyil.` }));
       buzz("error");
     }

@@ -4,7 +4,8 @@ import { useState } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useGameData } from "../../src/data/gameData";
-import { CompareGame, LineGame, RUN_FOR_POINT, loadBest } from "../../src/games/higherLower/Game";
+import { CompareGame, LineGame, loadBest } from "../../src/games/higherLower/Game";
+import { ruleText } from "../../src/games/shared/soloRating";
 import { DIFFICULTIES, MODES, type Difficulty, type Mode } from "../../src/games/higherLower/logic";
 import { getPref, setPref } from "../../src/lib/prefs";
 import { color, font } from "../../src/theme";
@@ -122,7 +123,7 @@ export default function YuksekScreen() {
       <View style={[s.footer, { paddingBottom: insets.bottom + 16 }]}>
         <Text style={s.hint}>
           {settings.mode === "compare"
-            ? `Ardıcıl ${RUN_FOR_POINT[settings.difficulty]} düzgün cavab +1 reytinq verir`
+            ? ruleText(settings.difficulty)
             : "Məşq rejimi: reytinqə yazılmır, rekordun saxlanır"}
         </Text>
         {gameData.status === "error" ? (

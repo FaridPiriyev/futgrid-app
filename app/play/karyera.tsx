@@ -3,7 +3,7 @@ import { useGameData } from "../../src/data/gameData";
 import { CareerGame, loadCareerBest } from "../../src/games/career/Game";
 import { DIFFICULTIES, type Difficulty } from "../../src/games/career/logic";
 import { SetupScreen } from "../../src/games/shared/kit";
-import { RUN_FOR_POINT } from "../../src/games/higherLower/Game";
+import { ruleText } from "../../src/games/shared/soloRating";
 import { getPref, setPref } from "../../src/lib/prefs";
 
 /** Karyera yolu: the level first (remembered like on the site), then 10 rounds. */
@@ -42,7 +42,7 @@ export default function KaryeraScreen() {
           },
         },
       ]}
-      hint={`İpucusuz cavab 3 xal, hər ipucu 1 xal azaldır · Ardıcıl ${RUN_FOR_POINT[difficulty]} düzgün cavab +1 reytinq`}
+      hint={`İpucusuz cavab 3 xal, hər ipucu 1 xal azaldır · ${ruleText(difficulty)}`}
       dataState={gameData}
       onStart={() => setPlaying((n) => n + 1)}
     />

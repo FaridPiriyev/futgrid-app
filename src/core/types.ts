@@ -198,6 +198,7 @@ export interface Answer {
   guess?: string;
   direction?: "up" | "down";
   won?: boolean;
+  skip?: boolean;
   hints?: number;
   ms?: number;
   [key: string]: unknown;

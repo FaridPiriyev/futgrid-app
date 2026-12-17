@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { leftoverText, signed, type SoloRating } from "../shared/soloRating";
 import { ArrowRight, RotateCcw } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -48,14 +49,7 @@ type Game = {
 type Finish = {
   counted: boolean;
   reason: "session" | "unranked" | "flagged" | "daily_limit";
-  rating: {
-    delta: number;
-    after: number;
-    overallAfter: number;
-    overallDelta: number;
-    streak: number;
-    need: number;
-  } | null;
+  rating: SoloRating | null;
 };
 
 export function RankedWordle({
@@ -497,30 +491,16 @@ function RatingNote({
   const rating = result?.rating;
   if (!rating) return null;
 
-  if (rating.delta > 0) {
+  if (rating.delta) {
     return (
-      <View style={[s.note, s.noteWin]}>
-        <Text style={s.plus}>+{rating.delta}</Text>
-        <Text style={s.noteStrong}>{caps("Reytinq qazandın")}</Text>
+      <View style={[s.note, rating.delta > 0 && s.noteWin]}>
+        <Text style={[s.plus, rating.delta < 0 && { color: "#fca5a5" }]}>{signed(rating.delta)}</Text>
+        <Text style={s.noteStrong}>{caps(rating.delta > 0 ? "Reytinq qazandın" : "Reytinq azaldı")}</Text>
         <Text style={s.noteText}>Ümumi reytinqin: {rating.overallAfter}</Text>
       </View>
     );
   }
-  const left = Math.max(1, rating.need - rating.streak);
-  return (
-    <View style={s.note}>
-      <View style={s.dots} accessible accessibilityLabel={`Seriya ${rating.streak} / ${rating.need}`}>
-        {Array.from({ length: rating.need }, (_, i) => (
-          <View key={i} style={[s.dot, i < rating.streak && s.dotOn]} />
-        ))}
-      </View>
-      <Text style={s.noteText}>
-        {solved
-          ? `Daha ${left} söz ardıcıl tapsan reytinqin +1 artacaq.`
-          : "Seriya sıfırlandı. Reytinq azalmır, yenidən başla."}
-      </Text>
-    </View>
-  );
+  return <Note text={leftoverText(rating)} />;
 }
 
 const Note = ({ text }: { text: string }) => (
@@ -584,7 +564,4 @@ const s = StyleSheet.create({
   noteText: { fontFamily: font.body, fontSize: 14, lineHeight: 20, color: color.soft, textAlign: "center" },
   noteStrong: { fontFamily: font.display, fontSize: 14, letterSpacing: 1.2, color: color.gold, marginBottom: 4 },
   plus: { fontFamily: font.num, fontSize: 44, color: color.gold },
-  dots: { flexDirection: "row", gap: 8, marginBottom: 10 },
-  dot: { width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: color.lineStrong },
-  dotOn: { backgroundColor: color.good, borderColor: color.good },
 });

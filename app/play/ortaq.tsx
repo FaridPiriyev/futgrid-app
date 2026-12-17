@@ -1,4 +1,5 @@
 import { Smartphone, User } from "lucide-react-native";
+import { ruleText } from "../../src/games/shared/soloRating";
 import { useState } from "react";
 import { useGameData } from "../../src/data/gameData";
 import { OrtaqSolo, OrtaqVersus, SIDE, type OrtaqSettings } from "../../src/games/ortaq/Game";
@@ -84,7 +85,7 @@ export default function OrtaqScreen() {
             ]
           : [{ label: "Neçə xala qədər", choices: TARGETS, value: TARGETS.some((t) => t.key === settings.target) ? settings.target : 5, onChange: (target: Settings["target"]) => change({ target }) }]),
       ]}
-      hint={solo ? "Düz cavab +1, səhv cavab −1 xal" : "Ortaq oyunçunu birinci tapan +1 xal alır"}
+      hint={solo ? ruleText(settings.difficulty) : "Ortaq oyunçunu birinci tapan +1 xal alır"}
       dataState={gameData}
       onStart={() => setPlaying((n) => n + 1)}
       onBack={backFromSetup}

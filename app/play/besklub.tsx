@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ruleText } from "../../src/games/shared/soloRating";
 import { useGameData } from "../../src/data/gameData";
 import { FiveClubsGame, loadFiveBest } from "../../src/games/fiveClubs/Game";
 import { DIFFICULTIES, TIMES, type Difficulty } from "../../src/games/fiveClubs/logic";
@@ -53,7 +54,7 @@ export default function BesKlubScreen() {
         { label: "Çətinlik", choices: DIFFICULTIES, value: settings.difficulty, onChange: (difficulty: Difficulty) => change({ difficulty }) },
         { label: "Vaxt", choices: TIMES, value: settings.seconds, onChange: (seconds: number) => change({ seconds }) },
       ]}
-      hint="Vaxt klublar dayananda başlayır · Hər tapılan futbolçu reytinq seriyasına yazılır"
+      hint={`Vaxt klublar dayananda başlayır · ${ruleText(settings.difficulty)}`}
       dataState={gameData}
       onStart={() => setPlaying((n) => n + 1)}
     />

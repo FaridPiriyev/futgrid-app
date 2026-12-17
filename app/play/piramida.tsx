@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ruleText } from "../../src/games/shared/soloRating";
 import { useGameData } from "../../src/data/gameData";
 import { PyramidGame, loadPyramidBest } from "../../src/games/pyramid/Game";
 import { DIFFICULTIES, TIMES, type Difficulty } from "../../src/games/pyramid/logic";
@@ -44,7 +45,7 @@ export default function PiramidaScreen() {
         { label: "Çətinlik", choices: DIFFICULTIES, value: settings.difficulty, onChange: (difficulty: Difficulty) => change({ difficulty }) },
         { label: "Səviyyə vaxtı", choices: TIMES, value: settings.seconds, onChange: (seconds: number) => change({ seconds }) },
       ]}
-      hint="Səhv cavab vaxtdan 3 saniyə aparır · Hər səviyyədə vaxt yenidən başlayır"
+      hint={`Səhv cavab vaxtdan 3 saniyə aparır · ${ruleText(settings.difficulty)}`}
       dataState={gameData}
       onStart={() => setPlaying((n) => n + 1)}
     />

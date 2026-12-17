@@ -175,9 +175,17 @@ export function ClubOrderGame({
   const score = results.reduce((s, r) => s + r.found, 0);
   const shownScore = score + (status === "play" ? found : 0);
 
-  const finishRound = (nextFilled: boolean[]) => {
+  const finishRound = (nextFilled: boolean[], wrongs = mistakes) => {
     const n = nextFilled.filter(Boolean).length;
-    answers.current = [...answers.current, { round: idx, clubIds: path.map((step, i) => (nextFilled[i] ? step.club.id : -1)) }];
+    answers.current = [
+      ...answers.current,
+      {
+        round: idx,
+        clubIds: path.map((step, i) => (nextFilled[i] ? step.club.id : -1)),
+        // Showing the answer without a single mistake is giving up, not a wrong answer.
+        ...(n < path.length && !wrongs ? { skip: true } : {}),
+      },
+    ];
     setResults((r) => [...r, { player: target, found: n, total: path.length }]);
     setStatus(n === path.length ? "won" : "lost");
     buzz(n === path.length ? "success" : "error");
@@ -189,7 +197,7 @@ export function ClubOrderGame({
     setShake((n) => n + 1);
     const m = mistakes + 1;
     setMistakes(m);
-    if (limited && m >= lives) finishRound(filled);
+    if (limited && m >= lives) finishRound(filled, m);
     else buzz("error");
   };
 
