@@ -53,4 +53,18 @@ export function createGameData(raw: RawGameData): GameData {
   };
 }
 
+/** The players a game is played with: "active" leaves retired players out, anything else is everyone. */
+export function datasetForEra(data: GameData, era: unknown): GameData {
+  if (era !== "active") return data;
+  data._active ??= createGameData({
+    clubs: data.clubs,
+    players: data.players.filter((player) => player.is_active !== false),
+    trophies: data.trophies,
+    countries: data.countries,
+    coaches: data.coaches,
+    famousMatches: data.famousMatches,
+  });
+  return data._active as GameData;
+}
+
 export const DATA_VERSION = "v1";

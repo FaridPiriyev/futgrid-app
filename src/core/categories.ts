@@ -290,7 +290,8 @@ export function randomPair(
       const a = firsts[Math.floor(random() * firsts.length)];
       const second = random() < 0.4 && countries.length ? countries : clubs;
       const b = second[Math.floor(random() * second.length)];
-      if (!a || !b) continue;
+      // A club cannot be paired with itself.
+      if (!a || !b || a.key === b.key) continue;
       const key = [a.key, b.key].sort().join("|");
       if (avoid.has(key)) continue;
       const n = intersect(a.ids, b.ids).length;

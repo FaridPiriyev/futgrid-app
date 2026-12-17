@@ -57,9 +57,12 @@ export function scoreClubOrder(puzzle: Puzzle, answers: Answer[]): ScoreBreakdow
   let totalBoxes = 0;
   let correct = 0;
   for (const target of targets) totalBoxes += target.path.length;
+  const seen = new Set<number>();
   for (const answer of answers) {
-    const target = targets[Number(answer.round ?? 0)];
-    if (!target) continue;
+    const round = Number(answer.round ?? 0);
+    const target = targets[round];
+    if (!target || seen.has(round)) continue;
+    seen.add(round);
     const submitted = Array.isArray(answer.clubIds) ? answer.clubIds : [];
     for (let index = 0; index < target.path.length; index++) {
       if (Number(submitted[index]) === target.path[index]) correctBoxes++;

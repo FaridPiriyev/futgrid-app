@@ -156,13 +156,20 @@ export function verifyPyramidAnswer(puzzle: Puzzle, answer: Answer): boolean {
 
 export function scorePyramid(puzzle: Puzzle, answers: Answer[]): ScoreBreakdown {
   const levels = puzzle.levels as { need: number }[];
-  const found = new Set<number>();
+  // Every player found counts (5 + 4 + 3 + 2 + 1), not every level.
+  const found = new Set<string>();
+  const perLevel = new Map<number, number>();
   for (const answer of answers) {
     const index = Number(answer.round ?? -1);
-    if (!found.has(index) && verifyPyramidAnswer(puzzle, answer)) found.add(index);
+    const key = `${index}:${Number(answer.playerId)}`;
+    const have = perLevel.get(index) ?? 0;
+    if (found.has(key) || have >= (levels[index]?.need ?? 0)) continue;
+    if (!verifyPyramidAnswer(puzzle, answer)) continue;
+    found.add(key);
+    perLevel.set(index, have + 1);
   }
   const cap = levels.reduce((sum, level) => sum + level.need, 0);
-  const ratio = Math.min(found.size / 15, 1);
+  const ratio = cap ? Math.min(found.size / cap, 1) : 0;
   return {
     game: "pyramid",
     correct: found.size,

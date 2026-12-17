@@ -46,6 +46,80 @@ export function pickChallenger(
   return fallback ?? pool.find((player) => player.id !== a.id) ?? null;
 }
 
+/**
+ * The site's own dealing (settings.v = 2): famous and expensive players come up more often and two
+ * players with the same value never meet. Keep in step with futgrid_app/src/lib/games/higherLower.js:
+ * the site deals the cards itself from the session seed and the server checks the same cards.
+ */
+const V2_MIN_VALUE = { easy: 20e6, normal: 8e6, hard: 1e6 } as const;
+const V2_TOP_BY_VALUE = { easy: 250, normal: 400, hard: 800 } as const;
+
+function buildPoolV2(data: GameData, difficulty: string): RawPlayer[] {
+  const level = (difficulty in HL_POOL_SIZE ? difficulty : "normal") as keyof typeof HL_POOL_SIZE;
+  const key = `_hl2_${level}`;
+  if (data[key]) return data[key] as RawPlayer[];
+  const size = HL_POOL_SIZE[level];
+  const value = (player: RawPlayer) => valueOf(player) ?? 0;
+  const valued = data.players.filter((player) => value(player) > 0);
+  const famous = valued
+    .filter((player) => value(player) >= V2_MIN_VALUE[level])
+    .sort(byFame)
+    .slice(0, size);
+  const rich = [...valued].sort((a, b) => value(b) - value(a)).slice(0, V2_TOP_BY_VALUE[level]);
+  const pool = [...new Set([...famous, ...rich])];
+  data[key] = pool.length >= 2 ? pool : valued.sort(byFame).slice(0, size);
+  return data[key] as RawPlayer[];
+}
+
+const weightOf = (player: RawPlayer): number => Math.pow(Math.max(1, (valueOf(player) ?? 0) / 1e6), 0.7);
+
+function weightedPick(list: RawPlayer[], random: Random): RawPlayer | null {
+  let total = 0;
+  for (const player of list) total += weightOf(player);
+  let rest = random() * total;
+  for (const player of list) {
+    rest -= weightOf(player);
+    if (rest <= 0) return player;
+  }
+  return list[list.length - 1] ?? null;
+}
+
+function pickChallengerV2(
+  pool: RawPlayer[],
+  a: RawPlayer,
+  streak: number,
+  recent: Set<number>,
+  random: Random,
+): RawPlayer | null {
+  const va = valueOf(a) ?? 0;
+  const k = va < 15e6 ? Math.max(band(streak), 8) : band(streak);
+  const fresh = pool.filter((b) => b.id !== a.id && !recent.has(b.id));
+  const close = fresh.filter((b) => {
+    const vb = valueOf(b) ?? 0;
+    return vb !== va && Math.max(va, vb) / Math.max(1, Math.min(va, vb)) <= k;
+  });
+  if (close.length) return weightedPick(close, random);
+  return fresh.length ? weightedPick(fresh, random) : (pool.find((b) => b.id !== a.id) ?? null);
+}
+
+function dealV2(data: GameData, difficulty: string, rounds: number, random: Random): HLRound[] {
+  const pool = buildPoolV2(data, difficulty);
+  if (pool.length < 2) return [];
+  const sequence: HLRound[] = [];
+  let a = weightedPick(pool, random);
+  let recent: number[] = [];
+  for (let index = 0; index < rounds && a; index++) {
+    if (index > 0) recent = [...recent, a.id].slice(-40);
+    const b = pickChallengerV2(pool, a, index, new Set(recent), random);
+    if (!b) break;
+    if (index === 0) recent = [a.id];
+    recent = [...recent, b.id];
+    sequence.push({ aId: a.id, bId: b.id, aValue: valueOf(a) ?? 0, bValue: valueOf(b) ?? 0 });
+    a = b;
+  }
+  return sequence;
+}
+
 export interface HLRound {
   aId: number;
   bId: number;
@@ -61,6 +135,18 @@ export function buildHigherLowerPuzzle(
 ): Puzzle {
   const difficulty = String(settings.difficulty ?? "normal");
   const rounds = Math.max(1, Math.min(50, Number(settings.rounds ?? HL_ROUNDS)));
+  if (Number(settings.v) === 2) {
+    const sequence = dealV2(data, difficulty, rounds, random);
+    if (!sequence.length) throw new Error("HIGHER_LOWER_POOL_UNAVAILABLE");
+    return {
+      game: "higherLower",
+      seed,
+      settings: settings as Puzzle["settings"],
+      difficulty,
+      rounds: sequence.length,
+      sequence,
+    };
+  }
   const pool = buildPool(data, difficulty);
   if (pool.length < 2) throw new Error("HIGHER_LOWER_POOL_UNAVAILABLE");
   const first = pool[Math.floor(random() * Math.min(pool.length, 400))];
@@ -110,7 +196,11 @@ export function scoreHigherLower(puzzle: Puzzle, answers: Answer[]): ScoreBreakd
   let streak = 0;
   let correct = 0;
   let wrong = 0;
+  const seen = new Set<number>();
   for (const answer of answers) {
+    const round = Number(answer.round ?? 0);
+    if (seen.has(round)) continue;
+    seen.add(round);
     if (!verifyHigherLowerAnswer(puzzle, answer)) {
       wrong++;
       break;

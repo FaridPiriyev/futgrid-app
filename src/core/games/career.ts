@@ -35,6 +35,22 @@ export function pathIds(data: GameData, player: RawPlayer): number[] {
 export const pathKey = (data: GameData, player: RawPlayer): string =>
   pathIds(data, player).join(">");
 
+/** Players with exactly the same club path: all of them are a right answer to "whose career is this?". */
+function samePath(data: GameData, player: RawPlayer): number[] {
+  let index = data._careerPaths as Map<string, number[]> | undefined;
+  if (!index) {
+    index = new Map();
+    for (const entry of data.players) {
+      const key = pathKey(data, entry);
+      const list = index.get(key);
+      if (list) list.push(entry.id);
+      else index.set(key, [entry.id]);
+    }
+    data._careerPaths = index;
+  }
+  return index.get(pathKey(data, player)) ?? [player.id];
+}
+
 function recognition(data: GameData, player: RawPlayer): number {
   let trophies = 0;
   for (const t of player.trophies ?? [])
@@ -104,31 +120,39 @@ export function buildCareerPuzzle(
     targets: targets.map((player) => ({
       playerId: player.id,
       path: pathIds(data, player),
+      accept: samePath(data, player),
     })),
     rounds: targets.length,
   };
 }
 
 export function verifyCareerAnswer(puzzle: Puzzle, answer: Answer): boolean {
-  const targets = puzzle.targets as { playerId: number; path: number[] }[];
+  const targets = puzzle.targets as { playerId: number; path: number[]; accept?: number[] }[];
   const target = targets[Number(answer.round ?? 0)];
   if (!target) return false;
-  return Number(answer.playerId) === target.playerId;
+  const playerId = Number(answer.playerId);
+  return playerId === target.playerId || (target.accept?.includes(playerId) ?? false);
 }
 
 export function scoreCareer(puzzle: Puzzle, answers: Answer[]): ScoreBreakdown {
   const rounds = Number(puzzle.rounds ?? 0);
-  let correct = 0;
+  const solved = new Set<number>();
   let wrong = 0;
   let hints = 0;
+  let points = 0;
   for (const answer of answers) {
+    const round = Number(answer.round ?? 0);
+    if (solved.has(round)) continue;
     const hintCount = Math.max(0, Number(answer.hints ?? 0));
     hints += hintCount;
-    if (verifyCareerAnswer(puzzle, answer)) correct++;
-    else wrong++;
+    if (verifyCareerAnswer(puzzle, answer)) {
+      solved.add(round);
+      points += roundPoints(hintCount);
+    } else wrong++;
   }
-  const raw = (correct - 0.25 * hints) / 10;
-  const ratio = Math.max(0, Math.min(1, raw));
+  // The same points the player sees: 3 for a round without hints, never less than 1.
+  const correct = solved.size;
+  const ratio = rounds ? Math.min(1, points / (rounds * 3)) : 0;
   return {
     game: "career",
     correct,
